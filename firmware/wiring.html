@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smilo bridge wiring</title>
+<style>
+  :root {
+    --w-pwr: var(--destructive, #dc2626);
+    --w-gnd: var(--muted-foreground, #6b7280);
+    --w-rx: var(--warning, #d97706);
+    --w-tx: var(--info, #2563eb);
+    --w-line: var(--border, #d4d4d8);
+    --w-card: var(--card, #ffffff);
+    --w-chip: var(--secondary, #f4f4f5);
+    --w-fg: var(--foreground, #18181b);
+    --w-muted: var(--muted-foreground, #71717a);
+  }
+  .wrap { font-family: var(--font-sans, system-ui, sans-serif); color: var(--w-fg); max-width: 760px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: var(--font-sans, system-ui, sans-serif); fill: var(--w-fg); }
+  svg .mono { font-family: var(--font-mono, ui-monospace, monospace); }
+  svg .muted { fill: var(--w-muted); }
+  svg .board { fill: var(--w-card); stroke: var(--w-line); stroke-width: 1.5; }
+  svg .chip { fill: var(--w-chip); stroke: var(--w-line); stroke-width: 1; }
+  svg .trace { fill: none; stroke: var(--w-muted); stroke-width: 1.5; }
+  svg .pad { fill: var(--w-card); stroke: var(--w-muted); stroke-width: 1.2; }
+  svg .wire { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  svg .pwr { stroke: var(--w-pwr); } svg .f-pwr { fill: var(--w-pwr); }
+  svg .gnd { stroke: var(--w-gnd); } svg .f-gnd { fill: var(--w-gnd); }
+  svg .rx { stroke: var(--w-rx); }   svg .f-rx { fill: var(--w-rx); }
+  svg .tx { stroke: var(--w-tx); }   svg .f-tx { fill: var(--w-tx); }
+  svg .ant { fill: none; stroke: var(--w-fg); stroke-width: 2; stroke-linecap: round; }
+  svg .t-pwr { fill: var(--w-pwr); } svg .t-rx { fill: var(--w-rx); } svg .t-tx { fill: var(--w-tx); }
+  svg .b { font-weight: 600; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 14px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--w-line); vertical-align: top; }
+  th { font-weight: 600; color: var(--w-muted); font-size: 12px; }
+  td.grp { font-weight: 600; padding-top: 12px; }
+  code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; }
+  .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .note { color: var(--w-muted); }
+  ul { margin: 12px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }
+  .warn { color: var(--w-pwr); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 712 632" role="img" aria-label="Wiring: WL101-341 receiver VCC to 3V3, GND to GND, DATA to D2. WL102-341 transmitter plus to 3V3, minus to GND, DAT to D5, EN to 3V3. 17.3 cm wire antennas on both ANT pads.">
+
+  <!-- ===== NodeMCU ===== -->
+  <text x="128" y="20" text-anchor="middle" font-size="12" class="muted">NodeMCU · top view, USB at bottom</text>
+  <rect x="40" y="30" width="176" height="530" rx="10" class="board"/>
+  <rect x="72" y="44" width="112" height="100" rx="4" class="chip"/>
+  <polyline class="trace" points="84,70 84,54 96,54 96,70 108,70 108,54 120,54 120,70 132,70 132,54 144,54 144,70 156,70 156,54 168,54 168,70"/>
+  <text x="128" y="112" text-anchor="middle" font-size="13" class="b">ESP-12E</text>
+  <text x="128" y="129" text-anchor="middle" font-size="10" class="muted">Wi-Fi antenna up here</text>
+
+  <!-- left header (unused, for orientation) -->
+  <g font-size="10" class="mono">
+    <circle cx="54" cy="170" r="5" class="pad"/><text x="66" y="173.5" class="muted">A0</text>
+    <circle cx="54" cy="194" r="5" class="pad"/><text x="66" y="197.5" class="muted">RSV</text>
+    <circle cx="54" cy="218" r="5" class="pad"/><text x="66" y="221.5" class="muted">RSV</text>
+    <circle cx="54" cy="242" r="5" class="pad"/><text x="66" y="245.5" class="muted">SD3</text>
+    <circle cx="54" cy="266" r="5" class="pad"/><text x="66" y="269.5" class="muted">SD2</text>
+    <circle cx="54" cy="290" r="5" class="pad"/><text x="66" y="293.5" class="muted">SD1</text>
+    <circle cx="54" cy="314" r="5" class="pad"/><text x="66" y="317.5" class="muted">CMD</text>
+    <circle cx="54" cy="338" r="5" class="pad"/><text x="66" y="341.5" class="muted">SD0</text>
+    <circle cx="54" cy="362" r="5" class="pad"/><text x="66" y="365.5" class="muted">CLK</text>
+    <circle cx="54" cy="386" r="5" class="pad"/><text x="66" y="389.5" class="muted">GND</text>
+    <circle cx="54" cy="410" r="5" class="pad"/><text x="66" y="413.5" class="muted">3V3</text>
+    <circle cx="54" cy="434" r="5" class="pad"/><text x="66" y="437.5" class="muted">EN</text>
+    <circle cx="54" cy="458" r="5" class="pad"/><text x="66" y="461.5" class="muted">RST</text>
+    <circle cx="54" cy="482" r="5" class="pad"/><text x="66" y="485.5" class="muted">GND</text>
+    <circle cx="54" cy="506" r="5" class="pad"/><text x="66" y="509.5" class="muted">VIN</text>
+  </g>
+
+  <!-- right header: all connections are on this side -->
+  <g font-size="11" class="mono" text-anchor="end">
+    <circle cx="204" cy="170" r="5" class="pad"/><text x="192" y="173.5" class="muted">D0</text>
+    <circle cx="204" cy="194" r="5" class="pad"/><text x="192" y="197.5">D1</text>
+    <circle cx="204" cy="218" r="5.5" class="f-rx"/><text x="192" y="221.5" class="b t-rx">D2</text>
+    <circle cx="204" cy="242" r="5" class="pad"/><text x="192" y="245.5" class="muted">D3</text>
+    <circle cx="204" cy="266" r="5" class="pad"/><text x="192" y="269.5" class="muted">D4</text>
+    <circle cx="204" cy="290" r="5.5" class="f-pwr"/><text x="192" y="293.5" class="b t-pwr">3V3</text>
+    <circle cx="204" cy="314" r="5.5" class="f-gnd"/><text x="192" y="317.5" class="b">GND</text>
+    <circle cx="204" cy="338" r="5.5" class="f-tx"/><text x="192" y="341.5" class="b t-tx">D5</text>
+    <circle cx="204" cy="362" r="5" class="pad"/><text x="192" y="365.5">D6</text>
+    <circle cx="204" cy="386" r="5" class="pad"/><text x="192" y="389.5" class="muted">D7</text>
+    <circle cx="204" cy="410" r="5" class="pad"/><text x="192" y="413.5" class="muted">D8</text>
+    <circle cx="204" cy="434" r="5" class="pad"/><text x="192" y="437.5" class="muted">RX</text>
+    <circle cx="204" cy="458" r="5" class="pad"/><text x="192" y="461.5" class="muted">TX</text>
+    <circle cx="204" cy="482" r="5.5" class="f-gnd"/><text x="192" y="485.5" class="b">GND</text>
+    <circle cx="204" cy="506" r="5.5" class="f-pwr"/><text x="192" y="509.5" class="b t-pwr">3V3</text>
+  </g>
+  <text x="216" y="190" font-size="10" class="muted">→ relay UP (relay mode)</text>
+  <text x="216" y="358" font-size="10" class="muted">→ relay DOWN</text>
+
+  <!-- buttons + USB -->
+  <rect x="58" y="526" width="26" height="16" rx="3" class="chip"/>
+  <text x="71" y="552" text-anchor="middle" font-size="8.5" class="muted">RST</text>
+  <rect x="172" y="526" width="26" height="16" rx="3" class="chip"/>
+  <text x="185" y="552" text-anchor="middle" font-size="8.5" class="muted">FLASH</text>
+  <rect x="103" y="550" width="50" height="26" rx="4" class="chip"/>
+  <text x="128" y="567" text-anchor="middle" font-size="10" class="muted">USB</text>
+
+  <!-- ===== legend ===== -->
+  <text x="252" y="48" font-size="12" class="b">Wire colors</text>
+  <line x1="252" y1="66" x2="282" y2="66" class="wire pwr"/><text x="292" y="70" font-size="12">3.3 V power</text>
+  <line x1="252" y1="88" x2="282" y2="88" class="wire gnd"/><text x="292" y="92" font-size="12">GND</text>
+  <line x1="252" y1="110" x2="282" y2="110" class="wire rx"/><text x="292" y="114" font-size="12">receiver data → D2</text>
+  <line x1="252" y1="132" x2="282" y2="132" class="wire tx"/><text x="292" y="136" font-size="12">transmitter data ← D5</text>
+
+  <!-- ===== wires: receiver ===== -->
+  <line x1="209" y1="218" x2="420" y2="218" class="wire rx"/>
+  <line x1="209" y1="290" x2="420" y2="290" class="wire pwr"/>
+  <line x1="209" y1="314" x2="420" y2="314" class="wire gnd"/>
+
+  <!-- ===== wires: transmitter ===== -->
+  <polyline points="209,338 300,338 300,380 420,380" class="wire tx"/>
+  <line x1="209" y1="482" x2="420" y2="482" class="wire gnd"/>
+  <line x1="209" y1="506" x2="420" y2="506" class="wire pwr"/>
+  <polyline points="380,506 380,530 420,530" class="wire pwr"/>
+  <circle cx="380" cy="506" r="4.5" class="f-pwr"/>
+
+  <!-- ===== WL101-341 receiver ===== -->
+  <rect x="420" y="192" width="180" height="146" rx="6" class="board"/>
+  <circle cx="420" cy="218" r="5.5" class="f-rx"/>
+  <circle cx="420" cy="290" r="5.5" class="f-pwr"/>
+  <circle cx="420" cy="314" r="5.5" class="f-gnd"/>
+  <g font-size="11" class="mono">
+    <text x="432" y="221.5" class="b t-rx">DATA</text>
+    <text x="432" y="293.5" class="b t-pwr">VCC</text>
+    <text x="432" y="317.5" class="b">GND</text>
+  </g>
+  <text x="530" y="248" text-anchor="middle" font-size="14" class="b">WL101-341</text>
+  <text x="530" y="265" text-anchor="middle" font-size="12" class="muted">receiver</text>
+  <text x="530" y="281" text-anchor="middle" font-size="11" class="muted">3.0–5 V</text>
+  <text x="530" y="300" text-anchor="middle" font-size="9.5" class="muted">either DATA / GND pin</text>
+  <circle cx="585" cy="192" r="4.5" class="pad"/>
+  <text x="585" y="210" text-anchor="middle" font-size="9.5" class="mono muted">ANT</text>
+  <line x1="585" y1="188" x2="585" y2="64" class="ant"/>
+  <text x="596" y="84" font-size="11" class="b">17.3 cm wire</text>
+  <text x="596" y="98" font-size="10" class="muted">straight, pointing up</text>
+
+  <!-- ===== WL102-341 transmitter ===== -->
+  <rect x="420" y="362" width="180" height="186" rx="6" class="board"/>
+  <circle cx="420" cy="380" r="5.5" class="f-tx"/>
+  <circle cx="420" cy="482" r="5.5" class="f-gnd"/>
+  <circle cx="420" cy="506" r="5.5" class="f-pwr"/>
+  <circle cx="420" cy="530" r="5.5" class="f-pwr"/>
+  <g font-size="11" class="mono">
+    <text x="432" y="383.5" class="b t-tx">DAT</text>
+    <text x="432" y="485.5" class="b">−  (GND)</text>
+    <text x="432" y="509.5" class="b t-pwr">+  (VCC)</text>
+    <text x="432" y="533.5" class="b t-pwr">EN</text>
+  </g>
+  <text x="530" y="420" text-anchor="middle" font-size="14" class="b">WL102-341</text>
+  <text x="530" y="437" text-anchor="middle" font-size="12" class="muted">transmitter</text>
+  <text x="530" y="453" text-anchor="middle" font-size="11" class="b t-pwr">2.0–3.6 V · never 5 V</text>
+  <circle cx="585" cy="548" r="4.5" class="pad"/>
+  <text x="585" y="537" text-anchor="middle" font-size="9.5" class="mono muted">ANT</text>
+  <line x1="585" y1="552" x2="585" y2="628" class="ant"/>
+  <text x="596" y="596" font-size="11" class="b">17.3 cm wire</text>
+  <text x="596" y="610" font-size="10" class="muted">keep ≥10 cm from RX</text>
+</svg>
+
+<table>
+  <thead><tr><th>Module pin</th><th>NodeMCU</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td class="grp" colspan="3">WL101-341 receiver</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-pwr)"></span><code>VCC</code></td><td><code>3V3</code></td><td class="note">3.3 V keeps DATA safe for the ESP8266</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note">either GND pin on the module</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-rx)"></span><code>DATA</code></td><td><code>D2</code> (GPIO4)</td><td class="note">either of the two DATA pins</td></tr>
+    <tr><td><code>ANT</code></td><td>—</td><td class="note">17.3 cm straight wire, or the kit's long coil</td></tr>
+
+    <tr><td class="grp" colspan="3">WL102-341 transmitter</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-pwr)"></span><code>+</code></td><td><code>3V3</code></td><td><span class="warn">Max 3.6 V. Do not use VIN / 5 V.</span></td></tr>
+    <tr><td><span class="sw" style="background:var(--w-gnd)"></span><code>−</code></td><td><code>GND</code></td><td></td></tr>
+    <tr><td><span class="sw" style="background:var(--w-tx)"></span><code>DAT</code></td><td><code>D5</code> (GPIO14)</td><td></td></tr>
+    <tr><td><span class="sw" style="background:var(--w-pwr)"></span><code>EN</code></td><td><code>3V3</code></td><td class="note">often already tied to + on the board; connecting it is harmless</td></tr>
+    <tr><td><code>ANT</code> / <code>OUT</code></td><td>—</td><td class="note">17.3 cm straight wire, or the kit's short coil</td></tr>
+
+    <tr><td class="grp" colspan="3">Relay board (optional)</td></tr>
+    <tr><td><code>IN1</code> (UP) / <code>IN2</code> (DOWN)</td><td><code>D1</code> / <code>D6</code></td><td class="note">relay mode only</td></tr>
+    <tr><td><code>VCC</code> / <code>GND</code></td><td><code>VIN</code> / <code>GND</code></td><td class="note">5 V from USB, for the relay coils only</td></tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>Unplug the USB cable while you wire.</li>
+  <li>Go by the labels printed on each module. The pin order differs between batches; the diagram's order is chosen so the wires don't cross.</li>
+  <li>Only the optional relay board goes to <code>VIN</code>. Both RF modules run from <code>3V3</code>.</li>
+  <li>If reception is noisy, add a 100 nF capacitor across the receiver's VCC and GND, close to the module.</li>
+</ul>
+</div>
+</body>
+</html>
