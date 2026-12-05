@@ -1,4 +1,4 @@
-// Up/down relay controller with interlock, pulse, timed run and hold modes.
+// Up/down relay controller with interlock, timed run and hold modes.
 //
 // Plain C++ (time is passed in), so the same logic builds into the sketch and
 // into the host test in firmware/test/relay_test.cpp.
@@ -28,16 +28,12 @@ inline const char* dirName(RelayDir d) {
 class RelayCtl {
  public:
   uint32_t deadMs = 300;      // both off this long before any relay turns on again
-  uint32_t pulseMs = 600;     // pulse(): like a short button press
   uint32_t holdGapMs = 500;   // hold(): release this long after the last keep-alive
   uint32_t maxRunMs = 30000;  // hold()/run(): hard limit per activation
 
   // Called whenever a relay turns on or off: on = the relay now on (or
   // DIR_NONE), why = short reason for the log.
   void (*onChange)(RelayDir on, const char* why) = nullptr;
-
-  // Short press: `d` on for pulseMs.
-  void pulse(RelayDir d, uint32_t now) { start(d, now, MODE_TIMED, pulseMs, 0); }
 
   // Timed run: `d` on for maxRunMs or until stop() / another command.
   void run(RelayDir d, uint32_t now) { start(d, now, MODE_TIMED, maxRunMs, 0); }
@@ -51,12 +47,12 @@ class RelayCtl {
   }
 
   // Everything off. A hold's press stays stopped until a new token.
-  void stop(uint32_t now) {
+  void stop(uint32_t now, const char* why = "stopped") {
     if (mode_ == MODE_HOLD) lock(token_);
-    if (want_ != DIR_NONE || on_ != DIR_NONE) off(now, "stopped");
+    if (want_ != DIR_NONE || on_ != DIR_NONE) off(now, why);
   }
 
-  // Advance timers; call often (every loop, and between transmit frames).
+  // Advance timers; call often (every loop).
   void update(uint32_t now) {
     if (want_ != DIR_NONE && on_ == DIR_NONE) {
       if (mode_ == MODE_HOLD && after(now, holdUntil_)) {
@@ -72,7 +68,7 @@ class RelayCtl {
     }
     if (on_ == DIR_NONE) return;
     if (mode_ == MODE_TIMED) {
-      if (after(now, onAt_ + duration_)) off(now, duration_ == maxRunMs ? "run time over" : "pulse done");
+      if (after(now, onAt_ + duration_)) off(now, "run time over");
     } else {
       if (after(now, holdUntil_)) {
         off(now, "released");
@@ -135,28 +131,3 @@ class RelayCtl {
   bool locked_ = false;
   uint32_t lockedToken_ = 0;
 };
-
-// One-button "cycle" behavior, like a garage door opener:
-//   press -> open (up), press -> stop, press -> close (down), press -> stop ...
-// "Open"/"close" latch a relay on with run(): it stays on until the next press
-// (stop) or until maxRunMs. Once a run has timed out the door is assumed to be
-// at its end, so the next press starts the opposite direction instead of
-// being a stop. `next` is the direction the next move will take.
-enum CycleAction : uint8_t { CYCLE_UP, CYCLE_DOWN, CYCLE_STOP };
-
-inline const char* cycleActionName(CycleAction a) {
-  return a == CYCLE_UP ? "up" : a == CYCLE_DOWN ? "down" : "stop";
-}
-
-inline CycleAction cyclePress(RelayCtl& r, RelayDir& next, uint32_t now) {
-  const RelayDir moving = r.active();
-  if (moving != DIR_NONE) {
-    r.stop(now);
-    next = dirOpposite(moving);
-    return CYCLE_STOP;
-  }
-  const RelayDir d = next == DIR_NONE ? DIR_UP : next;
-  r.run(d, now);
-  next = dirOpposite(d);
-  return d == DIR_UP ? CYCLE_UP : CYCLE_DOWN;
-}

@@ -6,7 +6,7 @@
 #   ./firmware/flash.sh upload     compile + upload
 #   ./firmware/flash.sh monitor    serial monitor only (Ctrl-C to quit)
 #   ./firmware/flash.sh ota        compile + upload over Wi-Fi (no USB cable)
-#   ./firmware/flash.sh test       run the host-side decoder tests
+#   ./firmware/flash.sh test       run the host-side tests
 #   ./firmware/flash.sh ports      list candidate serial ports
 #
 # Environment overrides:
@@ -226,11 +226,13 @@ host_tests() {
   out="$(mktemp -d)"
   info "Host tests"
   clang++ -std=c++17 -Wall -Wextra -O1 "$HERE/test/decoder_test.cpp" -o "$out/kq_test"
-  clang++ -std=c++17 -Wall -Wextra -O1 "$HERE/test/fixedcode_test.cpp" -o "$out/fc_test"
   clang++ -std=c++17 -Wall -Wextra -O1 "$HERE/test/relay_test.cpp" -o "$out/relay_test"
+  clang++ -std=c++17 -Wall -Wextra -O1 "$HERE/test/door_test.cpp" -o "$out/door_test"
+  clang++ -std=c++17 -Wall -Wextra -O1 "$HERE/test/pos_log_test.cpp" -o "$out/pos_log_test"
   printf 'KeeLoq decoder:   '; "$out/kq_test" | tail -1
-  printf 'fixed-code:       '; "$out/fc_test" | tail -1
   printf 'relay controller: '; "$out/relay_test" | tail -1
+  printf 'door position:    '; "$out/door_test" | tail -1
+  printf 'position log:     '; "$out/pos_log_test" | tail -1
   rm -rf "$out"
 }
 

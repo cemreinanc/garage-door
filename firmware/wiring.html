@@ -9,7 +9,10 @@
     --w-pwr: var(--destructive, #dc2626);
     --w-gnd: var(--muted-foreground, #6b7280);
     --w-rx: var(--warning, #d97706);
-    --w-tx: var(--info, #2563eb);
+    --w-ctl: #7c3aed;
+    --w-n: var(--info, #2563eb);
+    --w-brown: #b45309;
+    --w-earth: #16a34a;
     --w-line: var(--border, #d4d4d8);
     --w-card: var(--card, #ffffff);
     --w-chip: var(--secondary, #f4f4f5);
@@ -17,6 +20,7 @@
     --w-muted: var(--muted-foreground, #71717a);
   }
   .wrap { font-family: var(--font-sans, system-ui, sans-serif); color: var(--w-fg); max-width: 760px; }
+  h3 { font-size: 14px; margin: 26px 0 8px; }
   svg { display: block; width: 100%; height: auto; }
   svg text { font-family: var(--font-sans, system-ui, sans-serif); fill: var(--w-fg); }
   svg .mono { font-family: var(--font-mono, ui-monospace, monospace); }
@@ -29,9 +33,14 @@
   svg .pwr { stroke: var(--w-pwr); } svg .f-pwr { fill: var(--w-pwr); }
   svg .gnd { stroke: var(--w-gnd); } svg .f-gnd { fill: var(--w-gnd); }
   svg .rx { stroke: var(--w-rx); }   svg .f-rx { fill: var(--w-rx); }
-  svg .tx { stroke: var(--w-tx); }   svg .f-tx { fill: var(--w-tx); }
+  svg .ctl { stroke: var(--w-ctl); } svg .f-ctl { fill: var(--w-ctl); }
+  svg .l { stroke: var(--w-pwr); }   svg .f-l { fill: var(--w-pwr); }
+  svg .n { stroke: var(--w-n); }     svg .f-n { fill: var(--w-n); }
+  svg .mb { stroke: var(--w-brown); } svg .f-mb { fill: var(--w-brown); }
+  svg .mk { stroke: var(--w-fg); }   svg .f-mk { fill: var(--w-fg); }
+  svg .pe { stroke: var(--w-earth); stroke-dasharray: 7 4; } svg .f-pe { fill: var(--w-earth); }
   svg .ant { fill: none; stroke: var(--w-fg); stroke-width: 2; stroke-linecap: round; }
-  svg .t-pwr { fill: var(--w-pwr); } svg .t-rx { fill: var(--w-rx); } svg .t-tx { fill: var(--w-tx); }
+  svg .t-pwr { fill: var(--w-pwr); } svg .t-rx { fill: var(--w-rx); } svg .t-ctl { fill: var(--w-ctl); }
   svg .b { font-weight: 600; }
 
   table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 14px; }
@@ -47,7 +56,7 @@
 </head>
 <body>
 <div class="wrap">
-<svg viewBox="0 0 712 632" role="img" aria-label="Wiring: WL101-341 receiver VCC to 3V3, GND to GND, DATA to D2. WL102-341 transmitter plus to 3V3, minus to GND, DAT to D5, EN to 3V3. 17.3 cm wire antennas on both ANT pads.">
+<svg viewBox="0 0 712 590" role="img" aria-label="Receiver wiring: WL101-341 VCC to 3V3, GND to GND, DATA to D2, and a 17.3 cm wire antenna on ANT. D1 and D6 go to the solid state relays, shown in the second diagram.">
 
   <!-- ===== NodeMCU ===== -->
   <text x="128" y="20" text-anchor="middle" font-size="12" class="muted">NodeMCU · top view, USB at bottom</text>
@@ -79,23 +88,24 @@
   <!-- right header: all connections are on this side -->
   <g font-size="11" class="mono" text-anchor="end">
     <circle cx="204" cy="170" r="5" class="pad"/><text x="192" y="173.5" class="muted">D0</text>
-    <circle cx="204" cy="194" r="5" class="pad"/><text x="192" y="197.5">D1</text>
+    <circle cx="204" cy="194" r="5.5" class="f-ctl"/><text x="192" y="197.5" class="b t-ctl">D1</text>
     <circle cx="204" cy="218" r="5.5" class="f-rx"/><text x="192" y="221.5" class="b t-rx">D2</text>
     <circle cx="204" cy="242" r="5" class="pad"/><text x="192" y="245.5" class="muted">D3</text>
     <circle cx="204" cy="266" r="5" class="pad"/><text x="192" y="269.5" class="muted">D4</text>
     <circle cx="204" cy="290" r="5.5" class="f-pwr"/><text x="192" y="293.5" class="b t-pwr">3V3</text>
     <circle cx="204" cy="314" r="5.5" class="f-gnd"/><text x="192" y="317.5" class="b">GND</text>
-    <circle cx="204" cy="338" r="5.5" class="f-tx"/><text x="192" y="341.5" class="b t-tx">D5</text>
-    <circle cx="204" cy="362" r="5" class="pad"/><text x="192" y="365.5">D6</text>
+    <circle cx="204" cy="338" r="5" class="pad"/><text x="192" y="341.5" class="muted">D5</text>
+    <circle cx="204" cy="362" r="5.5" class="f-ctl"/><text x="192" y="365.5" class="b t-ctl">D6</text>
     <circle cx="204" cy="386" r="5" class="pad"/><text x="192" y="389.5" class="muted">D7</text>
     <circle cx="204" cy="410" r="5" class="pad"/><text x="192" y="413.5" class="muted">D8</text>
     <circle cx="204" cy="434" r="5" class="pad"/><text x="192" y="437.5" class="muted">RX</text>
     <circle cx="204" cy="458" r="5" class="pad"/><text x="192" y="461.5" class="muted">TX</text>
     <circle cx="204" cy="482" r="5.5" class="f-gnd"/><text x="192" y="485.5" class="b">GND</text>
-    <circle cx="204" cy="506" r="5.5" class="f-pwr"/><text x="192" y="509.5" class="b t-pwr">3V3</text>
+    <circle cx="204" cy="506" r="5" class="pad"/><text x="192" y="509.5" class="muted">3V3</text>
   </g>
-  <text x="216" y="190" font-size="10" class="muted">→ relay UP (relay mode)</text>
-  <text x="216" y="358" font-size="10" class="muted">→ relay DOWN</text>
+  <text x="216" y="190" font-size="10" class="b t-ctl">→ SSR UP (+)</text>
+  <text x="216" y="358" font-size="10" class="b t-ctl">→ SSR DOWN (+)</text>
+  <text x="216" y="478" font-size="10" class="b">→ both SSRs (−)</text>
 
   <!-- buttons + USB -->
   <rect x="58" y="526" width="26" height="16" rx="3" class="chip"/>
@@ -110,19 +120,12 @@
   <line x1="252" y1="66" x2="282" y2="66" class="wire pwr"/><text x="292" y="70" font-size="12">3.3 V power</text>
   <line x1="252" y1="88" x2="282" y2="88" class="wire gnd"/><text x="292" y="92" font-size="12">GND</text>
   <line x1="252" y1="110" x2="282" y2="110" class="wire rx"/><text x="292" y="114" font-size="12">receiver data → D2</text>
-  <line x1="252" y1="132" x2="282" y2="132" class="wire tx"/><text x="292" y="136" font-size="12">transmitter data ← D5</text>
+  <line x1="252" y1="132" x2="282" y2="132" class="wire ctl"/><text x="292" y="136" font-size="12">relay control (diagram below)</text>
 
   <!-- ===== wires: receiver ===== -->
   <line x1="209" y1="218" x2="420" y2="218" class="wire rx"/>
   <line x1="209" y1="290" x2="420" y2="290" class="wire pwr"/>
   <line x1="209" y1="314" x2="420" y2="314" class="wire gnd"/>
-
-  <!-- ===== wires: transmitter ===== -->
-  <polyline points="209,338 300,338 300,380 420,380" class="wire tx"/>
-  <line x1="209" y1="482" x2="420" y2="482" class="wire gnd"/>
-  <line x1="209" y1="506" x2="420" y2="506" class="wire pwr"/>
-  <polyline points="380,506 380,530 420,530" class="wire pwr"/>
-  <circle cx="380" cy="506" r="4.5" class="f-pwr"/>
 
   <!-- ===== WL101-341 receiver ===== -->
   <rect x="420" y="192" width="180" height="146" rx="6" class="board"/>
@@ -143,31 +146,96 @@
   <line x1="585" y1="188" x2="585" y2="64" class="ant"/>
   <text x="596" y="84" font-size="11" class="b">17.3 cm wire</text>
   <text x="596" y="98" font-size="10" class="muted">straight, pointing up</text>
+</svg>
 
-  <!-- ===== WL102-341 transmitter ===== -->
-  <rect x="420" y="362" width="180" height="186" rx="6" class="board"/>
-  <circle cx="420" cy="380" r="5.5" class="f-tx"/>
-  <circle cx="420" cy="482" r="5.5" class="f-gnd"/>
-  <circle cx="420" cy="506" r="5.5" class="f-pwr"/>
-  <circle cx="420" cy="530" r="5.5" class="f-pwr"/>
-  <g font-size="11" class="mono">
-    <text x="432" y="383.5" class="b t-tx">DAT</text>
-    <text x="432" y="485.5" class="b">−  (GND)</text>
-    <text x="432" y="509.5" class="b t-pwr">+  (VCC)</text>
-    <text x="432" y="533.5" class="b t-pwr">EN</text>
+<h3>Solid state relays and motor</h3>
+<svg viewBox="0 0 712 330" role="img" aria-label="Relays and motor: D1 to terminal 3 (+) of the UP relay, D6 to terminal 3 (+) of the DOWN relay, GND to terminal 4 (−) of both. Live L to terminal 1 of both relays. UP terminal 2 to the motor's brown wire, DOWN terminal 2 to its black wire, neutral N to the blue wire, earth PE to the yellow-green wire.">
+  <!-- NodeMCU stub -->
+  <text x="70" y="40" text-anchor="middle" font-size="11" class="muted">NodeMCU</text>
+  <rect x="20" y="50" width="100" height="190" rx="8" class="board"/>
+  <g font-size="11" class="mono" text-anchor="end">
+    <circle cx="120" cy="85" r="5.5" class="f-ctl"/><text x="108" y="88.5" class="b t-ctl">D1</text>
+    <circle cx="120" cy="150" r="5.5" class="f-gnd"/><text x="108" y="153.5" class="b">GND</text>
+    <circle cx="120" cy="210" r="5.5" class="f-ctl"/><text x="108" y="213.5" class="b t-ctl">D6</text>
   </g>
-  <text x="530" y="420" text-anchor="middle" font-size="14" class="b">WL102-341</text>
-  <text x="530" y="437" text-anchor="middle" font-size="12" class="muted">transmitter</text>
-  <text x="530" y="453" text-anchor="middle" font-size="11" class="b t-pwr">2.0–3.6 V · never 5 V</text>
-  <circle cx="585" cy="548" r="4.5" class="pad"/>
-  <text x="585" y="537" text-anchor="middle" font-size="9.5" class="mono muted">ANT</text>
-  <line x1="585" y1="552" x2="585" y2="628" class="ant"/>
-  <text x="596" y="596" font-size="11" class="b">17.3 cm wire</text>
-  <text x="596" y="610" font-size="10" class="muted">keep ≥10 cm from RX</text>
+
+  <!-- control side -->
+  <line x1="125" y1="85" x2="230" y2="85" class="wire ctl"/>
+  <line x1="125" y1="210" x2="230" y2="210" class="wire ctl"/>
+  <polyline points="125,150 190,150 190,115 230,115" class="wire gnd"/>
+  <polyline points="190,150 190,180 230,180" class="wire gnd"/>
+  <circle cx="190" cy="150" r="4.5" class="f-gnd"/>
+
+  <!-- SSR UP -->
+  <rect x="230" y="60" width="160" height="80" rx="6" class="board"/>
+  <circle cx="230" cy="85" r="5.5" class="f-ctl"/>
+  <circle cx="230" cy="115" r="5.5" class="f-gnd"/>
+  <circle cx="390" cy="85" r="5.5" class="f-l"/>
+  <circle cx="390" cy="115" r="5.5" class="f-mb"/>
+  <g font-size="10.5" class="mono">
+    <text x="242" y="88.5" class="b t-ctl">3 +</text>
+    <text x="242" y="118.5" class="b">4 −</text>
+    <text x="378" y="88.5" text-anchor="end" class="b">1 ~</text>
+    <text x="378" y="118.5" text-anchor="end" class="b">2 ~</text>
+  </g>
+  <text x="310" y="96" text-anchor="middle" font-size="13" class="b">SSR UP</text>
+  <text x="310" y="112" text-anchor="middle" font-size="10" class="muted">opens</text>
+
+  <!-- SSR DOWN -->
+  <rect x="230" y="160" width="160" height="80" rx="6" class="board"/>
+  <circle cx="230" cy="180" r="5.5" class="f-gnd"/>
+  <circle cx="230" cy="210" r="5.5" class="f-ctl"/>
+  <circle cx="390" cy="180" r="5.5" class="f-l"/>
+  <circle cx="390" cy="210" r="5.5" class="f-mk"/>
+  <g font-size="10.5" class="mono">
+    <text x="242" y="183.5" class="b">4 −</text>
+    <text x="242" y="213.5" class="b t-ctl">3 +</text>
+    <text x="378" y="183.5" text-anchor="end" class="b">1 ~</text>
+    <text x="378" y="213.5" text-anchor="end" class="b">2 ~</text>
+  </g>
+  <text x="310" y="196" text-anchor="middle" font-size="13" class="b">SSR DOWN</text>
+  <text x="310" y="212" text-anchor="middle" font-size="10" class="muted">closes</text>
+  <text x="310" y="154" text-anchor="middle" font-size="9.5" class="muted">Fotek SSR-40 DA · 3–32 V DC in, AC out</text>
+
+  <!-- 220 V side: live to terminal 1 of both -->
+  <line x1="395" y1="85" x2="420" y2="85" class="wire l"/>
+  <line x1="395" y1="180" x2="420" y2="180" class="wire l"/>
+  <line x1="420" y1="40" x2="420" y2="180" class="wire l"/>
+  <line x1="420" y1="40" x2="540" y2="40" class="wire l"/>
+  <circle cx="420" cy="85" r="4.5" class="f-l"/>
+  <text x="548" y="44" font-size="11" class="b t-pwr">L (live), from the breaker</text>
+
+  <!-- relay outputs to the motor; the UP wire hops over the live line -->
+  <path d="M395,115 H413 a7,7 0 0 1 14,0 H560" class="wire mb"/>
+  <line x1="395" y1="210" x2="560" y2="210" class="wire mk"/>
+  <text x="490" y="108" text-anchor="middle" font-size="10" class="muted">open</text>
+  <text x="490" y="203" text-anchor="middle" font-size="10" class="muted">close</text>
+
+  <!-- neutral and earth go straight to the motor -->
+  <line x1="460" y1="255" x2="560" y2="255" class="wire n"/>
+  <line x1="460" y1="285" x2="560" y2="285" class="wire pe"/>
+  <text x="452" y="259" text-anchor="end" font-size="11" class="b">N (neutral)</text>
+  <text x="452" y="289" text-anchor="end" font-size="11" class="b">PE (earth)</text>
+
+  <!-- tubular motor -->
+  <text x="626" y="86" text-anchor="middle" font-size="11" class="muted">tubular motor</text>
+  <rect x="560" y="95" width="132" height="210" rx="10" class="board"/>
+  <circle cx="560" cy="115" r="5.5" class="f-mb"/>
+  <circle cx="560" cy="210" r="5.5" class="f-mk"/>
+  <circle cx="560" cy="255" r="5.5" class="f-n"/>
+  <circle cx="560" cy="285" r="5.5" class="f-pe"/>
+  <g font-size="10.5" class="mono">
+    <text x="572" y="118.5" class="b">brown</text>
+    <text x="572" y="213.5" class="b">black</text>
+    <text x="572" y="258.5" class="b">blue</text>
+    <text x="572" y="288.5" class="b">yellow-green</text>
+  </g>
+  <circle cx="648" cy="162" r="24" class="chip"/>
+  <text x="648" y="168" text-anchor="middle" font-size="16" class="b">M</text>
 </svg>
 
 <table>
-  <thead><tr><th>Module pin</th><th>NodeMCU</th><th>Notes</th></tr></thead>
+  <thead><tr><th>Pin</th><th>Connects to</th><th>Notes</th></tr></thead>
   <tbody>
     <tr><td class="grp" colspan="3">WL101-341 receiver</td></tr>
     <tr><td><span class="sw" style="background:var(--w-pwr)"></span><code>VCC</code></td><td><code>3V3</code></td><td class="note">3.3 V keeps DATA safe for the ESP8266</td></tr>
@@ -175,23 +243,25 @@
     <tr><td><span class="sw" style="background:var(--w-rx)"></span><code>DATA</code></td><td><code>D2</code> (GPIO4)</td><td class="note">either of the two DATA pins</td></tr>
     <tr><td><code>ANT</code></td><td>—</td><td class="note">17.3 cm straight wire, or the kit's long coil</td></tr>
 
-    <tr><td class="grp" colspan="3">WL102-341 transmitter</td></tr>
-    <tr><td><span class="sw" style="background:var(--w-pwr)"></span><code>+</code></td><td><code>3V3</code></td><td><span class="warn">Max 3.6 V. Do not use VIN / 5 V.</span></td></tr>
-    <tr><td><span class="sw" style="background:var(--w-gnd)"></span><code>−</code></td><td><code>GND</code></td><td></td></tr>
-    <tr><td><span class="sw" style="background:var(--w-tx)"></span><code>DAT</code></td><td><code>D5</code> (GPIO14)</td><td></td></tr>
-    <tr><td><span class="sw" style="background:var(--w-pwr)"></span><code>EN</code></td><td><code>3V3</code></td><td class="note">often already tied to + on the board; connecting it is harmless</td></tr>
-    <tr><td><code>ANT</code> / <code>OUT</code></td><td>—</td><td class="note">17.3 cm straight wire, or the kit's short coil</td></tr>
+    <tr><td class="grp" colspan="3">Solid state relays, control side</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-ctl)"></span>UP <code>3 (+)</code></td><td><code>D1</code> (GPIO5)</td><td class="note">HIGH = on; stays low during boot</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-ctl)"></span>DOWN <code>3 (+)</code></td><td><code>D6</code> (GPIO12)</td><td class="note">HIGH = on; stays low during boot</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-gnd)"></span>both <code>4 (−)</code></td><td><code>GND</code></td><td class="note">the pin drives the relay; no supply wire</td></tr>
 
-    <tr><td class="grp" colspan="3">Relay board (optional)</td></tr>
-    <tr><td><code>IN1</code> (UP) / <code>IN2</code> (DOWN)</td><td><code>D1</code> / <code>D6</code></td><td class="note">relay mode only</td></tr>
-    <tr><td><code>VCC</code> / <code>GND</code></td><td><code>VIN</code> / <code>GND</code></td><td class="note">5 V from USB, for the relay coils only</td></tr>
+    <tr><td class="grp" colspan="3">Solid state relays and motor, 220 V side</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-pwr)"></span>both <code>1</code></td><td>L (live)</td><td class="note">switch the live wire, never the neutral</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-brown)"></span>UP <code>2</code></td><td>motor brown</td><td class="note">swap brown and black if the door moves the wrong way</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-fg)"></span>DOWN <code>2</code></td><td>motor black</td><td></td></tr>
+    <tr><td><span class="sw" style="background:var(--w-n)"></span>N (neutral)</td><td>motor blue</td><td class="note">the motor's common wire</td></tr>
+    <tr><td><span class="sw" style="background:var(--w-earth)"></span>PE (earth)</td><td>motor yellow-green</td><td></td></tr>
   </tbody>
 </table>
 
 <ul>
-  <li>Unplug the USB cable while you wire.</li>
-  <li>Go by the labels printed on each module. The pin order differs between batches; the diagram's order is chosen so the wires don't cross.</li>
-  <li>Only the optional relay board goes to <code>VIN</code>. Both RF modules run from <code>3V3</code>.</li>
+  <li><span class="warn">Switch the breaker off before touching the 220 V side.</span> Put the relays and the NodeMCU in a closed box, with the 220 V wiring kept apart from the low-voltage side.</li>
+  <li>Only the relays may drive the motor: disconnect the old controller (SN-32) from it completely.</li>
+  <li>If the old controller had a capacitor between the motor's two direction wires, keep it between brown and black. Most tubular motors have it inside.</li>
+  <li>Unplug the USB cable while you wire the low-voltage side. Go by the labels printed on each module; the pin order differs between batches.</li>
   <li>If reception is noisy, add a 100 nF capacitor across the receiver's VCC and GND, close to the module.</li>
 </ul>
 </div>

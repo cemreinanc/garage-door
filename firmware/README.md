@@ -1,24 +1,17 @@
 # Smilo bridge firmware
 
-A NodeMCU (ESP8266) with a WL101-341 433 MHz receiver listens for **Nice Smilo** remotes. Up to four remotes can be learned, one button each, and all of them operate the same door. The output mode is chosen at run time:
+A NodeMCU (ESP8266) with a WL101-341 433 MHz receiver listens for **Nice Smilo** remotes and drives a door's tubular motor directly through two solid state relays, UP and DOWN. Up to four remotes can be learned, one button each.
 
-- **RF transmitter (no wiring to the door).** A WL102-341 transmitter sends a recorded copy of the **Cuppon** remote's signal, so the Cuppon SN-32 NV thinks its own remote was pressed.
-- **Relays.** Two relays, UP and DOWN, with three behaviors:
-  - **pulse:** each press alternates up/down with a short press.
-  - **hold:** each press alternates up/down, and the relay stays on while the Smilo button is held.
-  - **cycle:** open, stop, close, stop, like a garage door opener.
-
-It can also appear in **Home Assistant** through MQTT discovery.
+The bridge is the only thing that runs the motor, so it knows where the door is: it times every run and works out the position in percent. The web page shows it, **Home Assistant** gets the door as a cover with a position, and you can send the door to any position, e.g. 30 % open.
 
 ```
-Smilo remotes ))) KeeLoq ))) WL101 ─► NodeMCU ─► WL102 ))) Cuppon fixed code ))) SN-32 NV   (RF mode)
-                                          └─► UP / DOWN relays                              (relay mode)
+Smilo remotes ))) KeeLoq ))) WL101 ─► NodeMCU ─► SSR UP / SSR DOWN ─► tubular motor (220 V)
                                           └─► Wi-Fi: web page, OTA, Home Assistant (MQTT)
 ```
 
 ## Why this works
 
-**Smilo (receive side).** Nice Smilo is **KeeLoq** at 433.92 MHz, AM/OOK, 64 bits, with "8-bit serial in hop, simple learning" ([Flipper Unleashed supported systems](https://github.com/DarkFlippers/unleashed-firmware/blob/dev/documentation/SubGHzSupportedSystems.md)). Each frame has two halves:
+**Smilo remotes.** Nice Smilo is **KeeLoq** at 433.92 MHz, AM/OOK, 64 bits, with "8-bit serial in hop, simple learning" ([Flipper Unleashed supported systems](https://github.com/DarkFlippers/unleashed-firmware/blob/dev/documentation/SubGHzSupportedSystems.md)). Each frame has two halves:
 
 | bits | content | changes per press? |
 |---|---|---|
@@ -28,15 +21,17 @@ Smilo remotes ))) KeeLoq ))) WL101 ─► NodeMCU ─► WL102 ))) Cuppon fixed 
 
 The bridge learns the clear-text half once and matches it on every press. It never decrypts anything or needs Nice's manufacturer key. It also refuses a rolling code it has already accepted (the last 32, kept in RAM). The decoder timing comes from Flipper's [`keeloq.c`](https://github.com/flipperdevices/flipperzero-firmware/blob/dev/lib/subghz/protocols/keeloq.c): TE = 400 µs, a 1 bit is TE high + 2 TE low, a 0 bit is 2 TE high + TE low, and there's a 10 TE header gap. TE and the receiver's duty-cycle skew are measured from each preamble.
 
-**Cuppon (transmit side).** The SN-32 NV is a **fixed-code** receiver ("Fix Code", 42 remotes). A fixed-code remote sends the same frame on every press, so it can be recorded once and replayed forever. [`fixedcode.h`](smilo_bridge/fixedcode.h) handles this:
+**Door position.** The motor only turns while a relay is on, and its own limit switches stop it at the ends. So the position is the run time divided by the full travel time, with separate times for opening and closing ([`door_ctl.h`](smilo_bridge/door_ctl.h)):
 
-1. It records the held remote.
-2. It finds the frame that repeats identically.
-3. It works out the base time unit and the receiver's skew, then stores every pulse as a whole number of units. Replaying those numbers gives a clean signal without the receiver's distortion.
-
-It doesn't need to know the protocol. The tests cover EV1527, PT2262, and 1:2-ratio CAME-style codes.
+- **Every move to an end keeps the relay on well past the set travel time.** The extra is 50 % of the travel time plus 10 s, so the motor reaches its limit switch even if the estimate has drifted or the motor has become slower (cold, worn, iced up). Running on against the limit does no harm, because the limit switch has already cut the motor. After that the position is exact again.
+- **The door counts as open or closed before the relay goes off.** 10 % of the travel time plus 1 s past the end, the bridge reports it open or closed. A remote press, or a command from the web page or Home Assistant, then moves it the other way at once; it doesn't have to stop the run-on first.
+- **No run lasts longer than that.** There is no separate run-time limit to set. With a 30 s door the relay is on for at most 55 s.
+- **The position survives reboots and power cuts.** It is saved to flash on every motor start and stop ([`pos_log.h`](smilo_bridge/pos_log.h)).
+- **If the power fails while the door moves, the position becomes unknown.** The next full open or close fixes it: a run that lasts a full travel time must have reached the end. You can also tell the bridge where the door is (`setpos`, or the buttons on the web page).
 
 ## Wiring
+
+The full diagram is in [`wiring.html`](wiring.html).
 
 ```
 WL101-341 (receiver)     NodeMCU
@@ -45,30 +40,31 @@ WL101-341 (receiver)     NodeMCU
   DATA ───────────────── D2      (either DATA pin)
   ANT  ── 17.3 cm straight wire
 
-WL102-341 (transmitter)  NodeMCU
-  VCC  ───────────────── 3V3     (the module is rated 2.0–3.6 V)
-  GND  ───────────────── GND
-  DATA ───────────────── D5
-  ANT  ── 17.3 cm straight wire
+Solid state relays       NodeMCU
+  SSR UP    3 (+) ────── D1
+  SSR DOWN  3 (+) ────── D6
+  both      4 (−) ────── GND
 
-Relay module (relay mode) NodeMCU
-  IN1 (UP)  ──────────── D1
-  IN2 (DOWN) ─────────── D6
-  VCC  ───────────────── VIN (5 V from USB)
-  GND  ───────────────── GND
+220 V side
+  L (live, from the breaker) ── terminal 1 of both SSRs
+  SSR UP    2 ─────────────── motor brown   (opens)
+  SSR DOWN  2 ─────────────── motor black   (closes)
+  N (neutral) ─────────────── motor blue    (common)
+  PE (earth) ──────────────── motor yellow-green
 ```
 
-**Wiring tips**
-- Keep the two antennas apart (about 10 cm or more) and pointing the same way.
-- The bridge pauses its receiver while transmitting, so it won't decode its own signal.
-- D1, D5 and D6 stay quiet during boot. Don't use D3, D4 or D8 for outputs.
-- You only need the module(s) for the output mode you use. In RF mode the relays are never energised.
+- **Switch the breaker off before working on the 220 V side.** Put everything in a closed box, with the 220 V wiring kept apart from the NodeMCU side.
+- **The relays must be the only thing driving the motor.** Disconnect the old controller from it completely.
+- **The capacitor stays where it was.** If the old controller had a capacitor between the motor's two direction wires, keep it between brown and black. Most tubular motors have it built in.
+- **Power the NodeMCU from a 5 V USB adapter.**
+- **D1 and D6 stay low during boot,** so the motor never twitches when the board starts. Don't use D3, D4 or D8 for the relays.
 
-**Relay board warning:** many blue 5 V relay boards are active-LOW. At 3.3 V, the ESP8266's "HIGH" doesn't always switch them fully off. If a relay stays on, use one of these:
-- a board with an H/L trigger jumper set to **H**, with `RELAY_ACTIVE_LOW = false`
-- a 3.3 V relay board
+**About the Fotek SSR-40 DA:**
+- **Its input takes 3–32 V DC,** so the NodeMCU's 3.3 V pins drive it directly. If an SSR's LED lights but the motor doesn't run, drive it from `VIN` through an NPN transistor. The logic stays the same (HIGH = on).
+- **Its output switches AC only (24–380 V AC).** It can't switch DC or low-voltage contacts.
+- **The SSR that is off sees more than mains voltage.** The motor's capacitor causes this, and it is close to a 380 V AC SSR's limit. If an SSR dies, or the motor hums in both directions, use an SSR rated 480 V AC or more, or a mechanical relay.
 
-If you use relays on the Cuppon instead of the transmitter, the safest option is to wire them across the UP/DOWN pads of a spare Cuppon remote. Don't touch the SN-32's terminals unless you've measured that they aren't at 220 V.
+**Using a mechanical relay board instead:** wire IN1 to D1, IN2 to D6, VCC to VIN and GND to GND. Set `RELAY_ACTIVE_LOW = true` in `smilo_bridge.ino`, since most blue relay boards switch on when IN is LOW.
 
 ## Flashing (macOS)
 
@@ -98,7 +94,59 @@ If the upload fails, try these in order:
 **Arduino IDE instead:**
 1. Add `https://arduino.esp8266.com/stable/package_esp8266com_index.json` in Settings → Additional boards manager URLs.
 2. Install **esp8266** in Boards Manager.
-3. Select **NodeMCU 1.0 (ESP-12E Module)** and open `smilo_bridge/smilo_bridge.ino`.
+3. Select **NodeMCU 1.0 (ESP-12E Module)** with a Flash Size that has a filesystem (the default, FS:2MB, is fine). The position is saved there.
+4. Open `smilo_bridge/smilo_bridge.ino`.
+
+**Updating from the RF-transmitter firmware:** learned remotes are kept. Each slot gets the first key that was learned as that remote. Hold mode stays hold, and pulse and cycle become cycle. The travel times start at 60 s, so measure them (setup step 3).
+
+## Setup
+
+Open the serial monitor at **115200 baud** with line ending **Newline**, or use the web page (next section). The web page's command box takes the same commands.
+
+### 1. Learn the remotes
+
+1. Press the Smilo button you want to use. You should see:
+   ```
+   smilo  serial=xxxxxxx button=N  hop=XXXXXXXX  te=400us skew=+60us bits=66
+     unknown remote ('learn 1' .. 'learn 4', or press FLASH)
+   ```
+   Press it again. `serial` and `button` stay the same and `hop` changes. That confirms the decoding is right.
+2. Type `learn 1` and press the first remote's button within 15 s. Use `learn 2` … `learn 4` for the others. Learning a slot again replaces it, and `forget N` empties it.
+
+**Without a computer:** press the board's FLASH button. Each short press picks the next slot: 1st press remote 1, 2nd remote 2, up to the 4th, and the 5th cancels. The LED blinks the slot number. A long press (1.5 s) also cancels.
+
+### 2. Check the direction
+
+1. Type `close` and watch the door. If it opens instead, switch the breaker off and swap the motor's brown and black wires at the SSRs.
+2. Wait until the motor stops at its limit. A few seconds later the bridge reports `door: closed, 0%`. The relay stays on a while longer to be sure, then the log says `relay OFF (closed)`.
+
+### 3. Measure the travel times
+
+Until you do, both are 60 s. That's deliberately long: a run to an end must never stop before the motor's limit switch, and running on against the limit does no harm. With 60 s the relay stays on for up to 100 s. If your door takes longer than that, set both higher first, e.g. `opentime 120` and `closetime 120`.
+
+1. With the door closed, type `open` and time it with a stopwatch until the motor stops at the top. Then type `opentime 24.5` (your time, in seconds).
+2. Type `close`, time it the same way, then type `closetime 22`. Closing is usually a little faster than opening.
+
+The open and close times can also be set on the web page or in Home Assistant. Better times give better positions. Small errors don't matter much, because every full open or close corrects the position.
+
+**Round up, not down.** The bridge reports the door open or closed 10 % past the set time. If the time is set shorter than that, the door is still moving when the bridge says it has arrived. The relay keeps it going to the limit anyway, but positions in between are off.
+
+### 4. Pick the remote behavior
+
+| `behavior` | a remote press |
+|---|---|
+| `cycle` (default) | open → stop → close → stop → …, like a garage door opener. A move runs to the end by itself. |
+| `hold` | the door moves while the button is held, and stops when you let go |
+
+Either way the direction is the one that can move: a fully open door closes, a fully closed door opens, and a door stopped halfway goes the opposite way from its last move.
+
+**Hold mode copes with weak reception:**
+- **Brief dropouts are ignored.** A few lost frames don't stop the motor: it stops `holdgap` ms (default 500) after the last frame received.
+- **A long dropout continues in the same direction.** The bridge recognizes the same press by its unchanged rolling code, so it can't reverse the door.
+
+**These protections apply in every mode:**
+- Up and down are never on together.
+- Reversing always waits 300 ms with both relays off.
 
 ## Wi-Fi web page
 
@@ -115,53 +163,21 @@ cp firmware/smilo_bridge/secrets.example.h firmware/smilo_bridge/secrets.h
 - **Finding the page.** At boot, the serial monitor prints `WIFI: connected … Open http://192.168.x.x/`. Open that address, or `http://smilo-bridge.local/`, on a phone or laptop on the same network. Log in with `WEB_USER` / `WEB_PASS`.
 
 The page has:
-- **Door buttons that follow the output mode:**
-  - RF mode: one **Door** button (sends the recorded code).
-  - Relay mode: **Up** and **Down**, plus **Stop** in hold mode. The moving direction lights up.
-- **Settings:** output mode (RF / Relays) and relay behavior (Pulse / Hold).
-- **Setup buttons** for learn, record, send, self-test, sniff and list.
-- **A live log** showing the same output as the serial monitor.
-- **A command box** that runs any serial command.
+- **The door:**
+  - its state and position, with a progress bar
+  - **Open**, **Stop** and **Close** buttons
+  - a **Go to** slider for any position
+  - while the position is unknown: **It's closed now** / **It's open now** buttons
+- **Remotes:** the four slots, each with **Learn** and **Forget**.
+- **Settings:** remote behavior (Hold / Cycle), open time and close time.
+- **Diagnostics:** sniff, raw dump, list.
+- **A live log** showing the same output as the serial monitor, and **a command box** that runs any serial command.
 
 Type `wifi` in the serial monitor to see the connection status and the page address.
 
 **Things to know:**
 - The login uses plain HTTP basic auth. That's fine on your home network, but don't forward the port to the internet.
-- Wi-Fi transmissions cause supply spikes that can add noise at the receiver. If `sniff` shows much more idle noise with Wi-Fi on, or Smilo decoding gets worse, add the 100 nF capacitor across the receiver's VCC/GND.
-
-## Output modes
-
-Switch at any time with the `mode` command, the web page, or Home Assistant. The setting is saved.
-
-**RF transmitter** (`mode rf`): every learned Smilo press sends the recorded Cuppon code from slot 1 for `txtime` (default 1 s). Slot 2 is free for tests (`capture 2`, `send 2`).
-
-**Relays** (`mode relay`): Smilo presses alternate between UP and DOWN. Both remotes share the same alternation. Pick the relay behavior with `relaymode`:
-
-| behavior | Smilo press | Up / Down from the page or HA |
-|---|---|---|
-| `pulse` (default) | the relay closes for `pulse` ms (default 600), like a wall button | same pulse |
-| `hold` | the relay stays on while the Smilo button is held | runs until **Stop**, the opposite button, or `maxrun` |
-| `cycle` | open → stop → close → stop → … (see below) | runs until **Stop**, the opposite button, or `maxrun` |
-
-**Cycle** works like a one-button garage door opener:
-- **Open:** the UP relay switches on and stays on.
-- **Stop:** the next press turns everything off.
-- **Close and stop:** the press after that runs DOWN, and the one after stops it.
-
-If nobody presses stop, the move ends by itself after `maxrun` seconds and the door is assumed to be at its end. The next press then starts the opposite move instead of a stop. Set `maxrun` to the door's full travel time plus a second or two, e.g. `maxrun 25`.
-
-Cycle mode assumes the relays drive the motor, or a controller input that needs a held signal: a move lasts as long as its relay is on. If your controller instead needs separate open, close and stop pulses, cycle mode needs a third relay for stop, so ask before relying on it.
-
-Hold mode is built for imperfect reception:
-- **Brief dropouts are ignored.** A few lost frames don't stop the motor: the relay releases `holdgap` ms (default 500) after the last frame received.
-- **A long dropout resumes in the same direction.** It counts as the same press, recognised by its unchanged rolling code, so it can't flip the direction.
-- **There's a hard time limit.** A press never runs longer than `maxrun` seconds (default 30). After that it stays stopped until you release and press again. The same applies after Stop. (In cycle mode, `maxrun` is the travel time.)
-
-These protections apply in every mode:
-- Up and down are never on together.
-- Reversing always waits 300 ms with both relays off, so even a motor wired straight to the relays never gets a hard reversal.
-
-The logic lives in [`relay_ctl.h`](smilo_bridge/relay_ctl.h) and is covered by host tests, including a 10-minute random-command run.
+- Wi-Fi transmissions cause supply spikes that can add noise at the receiver. If `sniff` shows much more idle noise with Wi-Fi on, or decoding gets worse, add a 100 nF capacitor across the receiver's VCC/GND.
 
 ## Home Assistant
 
@@ -180,22 +196,25 @@ The bridge uses MQTT discovery, so its entities appear in Home Assistant automat
 
 | Entity | Type | Notes |
 |---|---|---|
-| Door | button | RF mode: sends the door code. Relay cycle mode: the next cycle step (open / stop / close / stop). |
-| Up, Down | buttons | Relay mode only. |
-| Stop | button | Relay mode with hold or cycle behavior. |
-| Remote | event | Fires `remote_1` … `remote_4` on each learned Smilo press. The `action` attribute is `transmit`, `up`, `down` or `stop`. Use it in automations, e.g. "when remote 1 is used, turn on the garage light". |
-| Output mode | select (config) | RF transmitter / Relays |
-| Relay behavior | select (config) | Pulse / Hold / Cycle |
-| Send duration | number (config) | `txtime`, 100–5000 ms |
+| Door | cover (garage) | Open, close, stop, and a position slider. State: open, closed, opening, closing, or unknown. |
+| Remote | event | Fires `remote_1` … `remote_4` on each learned Smilo press. The `action` attribute is `open`, `close` or `stop`. Use it in automations, e.g. "when remote 1 is used, turn on the garage light". |
+| Remote button | select (config) | Hold / Cycle |
+| Open time, Close time | number (config) | full travel times, 3–180 s |
 | Wi-Fi signal, Uptime, IP address, Firmware | diagnostic sensors | |
 
-Changing the output mode swaps the buttons: the bridge re-sends its discovery configs and removes the ones that no longer apply. The device shows unavailable when the bridge goes offline (MQTT last will). Learn, record and forget stay off Home Assistant on purpose, so an automation can't re-pair a remote.
+- **Position updates are frequent but limited.** While the door moves, the position updates about once a second.
+- **An unknown position shows as an unknown state.** Home Assistant then offers both open and close.
+- **The device shows unavailable when the bridge goes offline,** through the MQTT last will.
+- **Learning and forgetting remotes stay off Home Assistant on purpose,** so an automation can't pair a remote.
+- **Entities of the RF-transmitter firmware are removed automatically:** the Door, Up, Down and Stop buttons, Output mode, and Send duration.
 
 Topics, for debugging with `mosquitto_sub -v -t 'smilo-bridge/#'`:
 - `smilo-bridge/status`: `online` / `offline`
+- `smilo-bridge/door/state`: `open`, `closed`, `opening`, `closing`, `stopped`, or `None` while the position is unknown
+- `smilo-bridge/door/position`: `0` … `100` (not sent while unknown)
 - `smilo-bridge/state`: JSON with the settings and diagnostics
 - `smilo-bridge/event`: one message per Smilo press
-- `smilo-bridge/cmd/…`: commands from Home Assistant
+- `smilo-bridge/cmd/door`: `OPEN`, `CLOSE`, `STOP`; `smilo-bridge/cmd/position`: `0` … `100`
 
 The `mqtt` command shows the connection status.
 
@@ -223,73 +242,27 @@ If `.local` names don't resolve on your network, use the IP address instead: `HO
 - **Build without uploading:** `arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir /tmp/out firmware/smilo_bridge` writes `/tmp/out/smilo_bridge.ino.bin`.
 
 **Things to know:**
-- **Your settings survive.** Learned remotes, recorded codes, the output mode and relay settings live in a separate flash sector that updates don't touch.
-- **The bridge goes quiet while flashing.** It stops listening and transmitting, logs `OTA: 10% … 100%`, then reboots.
+- **Your settings and the position survive.** Learned remotes and settings live in the EEPROM sector, and the position in the filesystem area. Updates touch neither.
+- **An update stops the door first.** The bridge stops the motor, stops listening, logs `OTA: 10% … 100%`, then reboots.
 - **A failed upload changes nothing.** The bridge keeps running the old firmware.
 - **The update page uses the web login.** Its plain HTTP basic auth is fine on a home network, but don't forward it to the internet.
 - **Checking the version:** the `version` command, the boot log and the page footer all show the build time.
 
-## Setup
-
-Open the serial monitor at **115200 baud** with line ending **Newline**.
-
-### 1. Record the Cuppon door code (RF mode)
-
-The shutter will move while you do this, because the SN-32 also hears its own remote.
-
-1. Type `capture 1`.
-2. Hold the Cuppon remote close to the bridge and **press and hold** its button. Within a second or two you should see something like this:
-   ```
-   CAPTURE: recorded slot 1 from 7 identical frames (receiver skew +70us)
-     code 1: base=320us pulses=50 frame=41ms  EV1527/PT2262-style 24 bits = C5A39E
-   ```
-3. Test: `send 1` should move the shutter exactly as the Cuppon remote does.
-
-Skip this step in relay mode.
-
-### 2. Learn the Smilo remotes
-
-1. Press the Smilo button you want to use. You should see:
-   ```
-   smilo  serial=xxxxxxx button=N  hop=XXXXXXXX  te=400us skew=+60us bits=66
-     unknown remote ('learn 1' / 'learn 2', or press FLASH)
-   ```
-   Press it again. `serial` and `button` stay the same and `hop` changes. That confirms the decoding is right.
-2. Type `learn 1` and press the first remote's button. Then type `learn 2` and press the second remote's button.
-
-Now each press does the door action for the current output mode (see Output modes). Home Assistant gets a `remote_1` or `remote_2` event.
-
-### Without a computer
-
-Use the board's FLASH button:
-
-| FLASH press | 1st | 2nd | 3rd |
-|---|---|---|---|
-| short (< 1.5 s): learn a Smilo remote | remote 1 (LED: 1 short blink) | remote 2 (2 short blinks) | cancel |
-| long (≥ 1.5 s): capture a Cuppon button | slot 1, door (LED: 1 long blink) | slot 2, test (2 long blinks) | cancel |
-
-### Commands
+## Commands
 
 | command | what it does |
 |---|---|
-| `door` | what a learned Smilo press does (RF: send code 1; relays: the next of up/down) |
-| `up` / `down` / `stop` | relay mode: move or stop |
-| `mode [rf\|relay]` | show or set the output mode |
-| `relaymode [pulse\|hold\|cycle]` | show or set the relay behavior |
-| `pulse [ms]` | relay pulse length (default 600) |
-| `holdgap [ms]` | hold mode: release this long after the last Smilo frame (default 500) |
-| `maxrun [s]` | hold / cycle: maximum run time; in cycle mode the door's travel time (default 30) |
-| `capture 1` / `capture 2` | record a fixed-code remote button: slot 1 = door code, slot 2 = tests |
-| `send 1` / `send 2` `[n]` | transmit the recorded code: a 1 s burst by default, or exactly n frames |
-| `txtime [ms]` | show or set how long each send lasts (default 1000 ms, saved across reboots) |
-| `show 1` / `show 2` | print a recorded code's protocol guess and pulse pattern |
-| `selftest 1` / `selftest 2` `[n]` | transmit with the receiver listening; PASS means the WL102 sends the code correctly |
-| `drop 1` / `drop 2` | delete a recorded code |
+| `open` / `close` / `stop` | move the door (`up` / `down` work too) |
+| `pos [0-100]` | go to a position in percent; without a number, show the position |
+| `door` | one step of open → stop → close → stop, like a remote in cycle mode |
+| `setpos 0-100` | tell the bridge where the door is now, without moving it (`setpos 0` = closed) |
+| `behavior [hold\|cycle]` | show or set what a remote press does |
+| `opentime [s]` / `closetime [s]` | full opening / closing time in seconds, e.g. `opentime 24.5` (default 60) |
+| `holdgap [ms]` | hold mode: stop this long after the last Smilo frame (default 500) |
 | `learn 1` … `learn 4` | the next Smilo button pressed becomes remote N |
-| `list` | show remotes, recorded codes and settings |
-| `forget N` / `clear` | remove one Smilo key / all Smilo keys |
+| `forget N` / `clear` | empty one slot / all slots |
+| `list` | show remotes, door position and settings |
 | `sniff [s]` | receiver health check: edges/s, pulse widths, first remote burst |
-| `rec [s]` | hold a remote button; after s seconds (default 4) dump its raw pulses and try to decode them |
 | `raw` | dump raw pulse timings of the next Smilo frame |
 | `stats` | broken-frame count, ISR overflows, free memory |
 | `wifi` / `mqtt` | Wi-Fi / Home Assistant connection status |
@@ -297,36 +270,26 @@ Use the board's FLASH button:
 
 ## Troubleshooting
 
-- **`send` does nothing, and you're not sure the transmitter works.**
-  1. Run `selftest 1`. PASS means the WL102 is wired right and sends the recorded code correctly.
-  2. Then try another fixed-code device, such as a 433 MHz remote socket set (FHT-7901 / Proove / REV): `capture 2` with its remote, then `send 2`. If the socket clicks, record and replay work end to end.
-  3. If both pass but the target still ignores `send`, the cause is range: fit the 17.3 cm antenna, move closer, or try `txtime 2000`.
-- **`capture` times out.** Type `rec` and hold the remote button until the dump appears. To analyze the dump on the Mac with the firmware's own decoder:
-  ```sh
-  clang++ -std=c++17 -O1 firmware/test/rec_analyze.cpp -o /tmp/rec_analyze
-  /tmp/rec_analyze < saved-serial-log.txt
-  ```
-
-- **Capture times out.**
-  - Hold the remote within about 30 cm of the bridge and keep the button down for 2–3 s.
-  - The timeout message gives the reason. For example, "not enough identical repeats" means the signal is weak or noisy.
-  - If the message says "that's the Smilo", you pressed the wrong remote.
-- **`send` doesn't move the shutter, but the capture looked fine.**
-  - Move the bridge closer to the SN-32. The WL102 at 3.3 V has modest range.
-  - Send a longer burst, e.g. `txtime 2000`. Some receivers want more repeats.
+- **The door moves the wrong way.** Swap the motor's brown and black wires at the SSRs, with the breaker off.
+- **The position drifts.** Measure the open and close times again (setup step 3). Any full open or close puts the position right.
+- **"position unknown".** The power went off while the door moved, or the bridge is new. Do one full open or close, or use `setpos 0` / `setpos 100` when you can see where the door is.
+- **An SSR's LED lights but the motor doesn't run.** Check the 220 V side first: live on terminal 1, motor wire on terminal 2. If that's right, 3.3 V may not be enough for that SSR; drive it from `VIN` through an NPN transistor.
 - **Nothing prints when you press a Smilo key.**
   - Check the receiver wiring and antenna.
+  - Run `sniff` and hold the key near the receiver.
   - Run `raw` and press the key. If no dump appears, no KeeLoq header is getting through.
 - **`RAW: frame broke after N bits`.** The signal is reaching the receiver but is noisy. Move closer or improve the antenna. If it keeps happening, paste the dump.
 
 ## Security note
 
-Fixed codes like the Cuppon's can be recorded and replayed by anyone, which is exactly what this bridge does. The door is no less secure than it already is with Cuppon remotes. On the Smilo side, someone could still capture a press while jamming your receiver and replay it once later. The bridge only rejects codes it has already seen.
+Someone could capture a Smilo press while jamming your receiver and replay it once later. The bridge only rejects codes it has already seen. Anyone who can open the web page or reach the MQTT broker can also move the door, so keep the web login and the broker password set.
 
 ## Host tests
 
-The decoders and the relay controller have no Arduino dependencies. Run every suite with:
+The decoder, the relay controller, the door position logic and the position log have no Arduino dependencies. Run every suite with:
 
 ```sh
 ./firmware/flash.sh test
 ```
+
+The door test runs a simulated door next to the controller, including a two-hour random-command run and a door that is 8 % slower than its configured travel time. It checks that the estimate stays within 0.1 % of the real door, and that the bridge never reports closed or open when the door isn't. The position log test simulates NOR flash, including power cuts in the middle of a write and of an erase.

@@ -49,17 +49,6 @@ struct Sim {
 int main() {
   {
     Sim s;
-    s.ctl.pulse(DIR_UP, s.now);
-    s.observe();
-    const bool onNow = s.ctl.upOn();
-    s.step(599);
-    const bool still = s.ctl.upOn();
-    s.step(2);
-    check("pulse: up on at once, off after 600 ms", onNow && still && !s.ctl.upOn() && !s.bothOn,
-          "(up " + std::to_string(s.upMs) + " ms)");
-  }
-  {
-    Sim s;
     s.ctl.run(DIR_UP, s.now);
     s.step(1000);
     s.ctl.run(DIR_DOWN, s.now);  // reverse mid-run
@@ -142,7 +131,7 @@ int main() {
     check("stop: cuts a hold, the same press stays stopped", !s.ctl.downOn() && s.downMs < 1010);
   }
   {
-    // run() (HA press in hold mode) lasts maxRun unless stopped.
+    // run() lasts maxRun unless stopped.
     Sim s;
     s.ctl.maxRunMs = 5000;
     s.ctl.run(DIR_UP, s.now);
@@ -167,54 +156,6 @@ int main() {
     check("hold released during dead time never turns on", s.downMs == 0 && !s.ctl.downOn());
   }
   {
-    // Cycle: open, stop, close, stop, open ... with presses inside the run time.
-    Sim s;
-    s.ctl.maxRunMs = 20000;
-    RelayDir next = DIR_UP;
-    std::string seq;
-    auto press = [&] { seq += cycleActionName(cyclePress(s.ctl, next, s.now)); seq += ' '; s.observe(); };
-    press();            // open
-    s.step(5000);
-    const bool upRunning = s.ctl.upOn();
-    press();            // stop
-    s.step(1000);
-    press();            // close (after the 300 ms dead time)
-    s.step(400);
-    const bool downRunning = s.ctl.downOn();
-    s.step(2000);
-    press();            // stop
-    s.step(1000);
-    press();            // open again
-    s.step(400);
-    check("cycle: open, stop, close, stop, open", seq == "up stop down stop up " && upRunning &&
-          downRunning && s.ctl.upOn() && !s.bothOn && !s.hardReverse, "(" + seq + ")");
-  }
-  {
-    // Cycle timeout: if nobody presses stop, the run ends after maxRun and the
-    // next press is the opposite move, not a stop.
-    Sim s;
-    s.ctl.maxRunMs = 20000;
-    RelayDir next = DIR_UP;
-    cyclePress(s.ctl, next, s.now);  // open
-    s.step(20100);                   // run time over: relay off by itself
-    const bool offAfterTimeout = !s.ctl.upOn();
-    const CycleAction a = cyclePress(s.ctl, next, s.now);
-    s.step(400);
-    check("cycle: after the run times out, next press closes (not stop)",
-          offAfterTimeout && a == CYCLE_DOWN && s.ctl.downOn(), "(up " + std::to_string(s.upMs) + " ms)");
-  }
-  {
-    // Cycle press during the dead time (relay pending) counts as moving: stop.
-    Sim s;
-    RelayDir next = DIR_UP;
-    s.ctl.run(DIR_DOWN, s.now);
-    s.step(100);
-    s.ctl.run(DIR_UP, s.now);  // reversing: up waits for the dead time
-    const CycleAction a = cyclePress(s.ctl, next, s.now);
-    s.step(1000);
-    check("cycle: press while a move is pending stops it", a == CYCLE_STOP && !s.ctl.upOn() && next == DIR_DOWN);
-  }
-  {
     // Fuzz: random commands every few ms for 10 minutes of sim time.
     Sim s;
     std::mt19937 rng(2024);
@@ -222,11 +163,9 @@ int main() {
     s.step(600000, [&](uint32_t n) {
       if (rng() % 37) return;
       const RelayDir d = (rng() & 1) ? DIR_UP : DIR_DOWN;
-      switch (rng() % 7) {
-        case 0: s.ctl.pulse(d, n); break;
-        case 1: s.ctl.run(d, n); break;
+      switch (rng() % 6) {
+        case 0: case 1: s.ctl.run(d, n); break;
         case 2: s.ctl.stop(n); break;
-        case 5: { static RelayDir nx = DIR_UP; cyclePress(s.ctl, nx, n); } break;
         case 3: token += rng() % 3 == 0; s.ctl.hold(d, n, token); break;
         default: s.ctl.hold(d, n, token); break;
       }
