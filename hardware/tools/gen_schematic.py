@@ -319,8 +319,8 @@ SHEETS = [
                 Part("K2", RELAY, "RT314012 (DOWN)", "Relay_THT:Relay_SPDT_Schrack-RT1-16A-FormC_RM5mm",
                      {"A1": "+12V", "A2": "K2_COIL", "11": "AC_K1_NC", "14": "AC_MOTOR_DOWN", "12": NC},
                      mpn="RT314012 (alt. HF115F/012-1ZS3)", mfr="TE Connectivity"),
-                Part("J2", "Connector:Screw_Terminal_01x03", "MOTOR (1 UP, 2 DOWN, 3 N)", TB508.format(n=3),
-                     {"1": "AC_MOTOR_UP", "2": "AC_MOTOR_DOWN", "3": "AC_N"}, mpn="MKDS 1,5/3-5,08",
+                Part("J2", "Connector:Screw_Terminal_01x03", "MOTOR (1 UP, 2 N, 3 DOWN)", TB508.format(n=3),
+                     {"1": "AC_MOTOR_UP", "2": "AC_N", "3": "AC_MOTOR_DOWN"}, mpn="MKDS 1,5/3-5,08",
                      mfr="Phoenix Contact"),
             ], "Interlock: K2 only gets L through K1's NC contact, so UP and DOWN are never both live,\n"
                "whatever the firmware or a failed driver does. If both relays are on, UP wins.\n"
@@ -329,7 +329,8 @@ SHEETS = [
                "   DOWN NO -> J3-3 OVR DN    DOWN NC -> J3-4 OVR RET\n"
                "Pressing a button cuts L from the relays and drives the motor directly.\n"
                "Without buttons, put a wire link between J3-1 and J3-4.\n"
-               "The motor capacitor puts up to ~2x mains across an open contact: relay contacts handle it."),
+               "The motor capacitor puts up to ~2x mains across an open contact: relay contacts handle it.\n"
+               "J2 is UP, N, DOWN so the two motor wires (up to ~2x mains apart) aren't neighbours."),
             ("Relay drivers", [
                 R("R6", "100R", "RELAY_UP", "K1_G"),
                 R("R7", "10k", "K1_G", "GND"),

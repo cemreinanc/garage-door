@@ -4,7 +4,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "ZMCT103C current transformer (pads 3, 4 = secondary) plus two mains pads (1, 2) for the primary: an insulated wire from pad 1, through the CT hole, to pad 2. Check the hole position against the real part before layout. Based on KiCad Transformer_Zeming_ZMCT103C.")
+	(descr "ZMCT103C current transformer: pads 3, 4 = secondary. Pads 1, 2 = one mains primary turn: a double-insulated wire from pad 1 up through the CT hole, back over the top of the body, down to pad 2, so both mains pads sit on one side (-Y). Assumes the hole runs along Y through the body centre; check against the real part. Based on KiCad Transformer_Zeming_ZMCT103C.")
 	(tags "current transformer ZMCT")
 	(property
 		"Reference"
@@ -95,17 +95,6 @@
 		(layer "F.SilkS")
 		(uuid "122a8296-1242-4240-9f5a-abee9581f96c")
 	)
-	(fp_rect
-		(start -3.45 -5.35)
-		(end 15.25 5.35)
-		(stroke
-			(width 0.05)
-			(type default)
-		)
-		(fill no)
-		(layer "F.CrtYd")
-		(uuid "59250671-af71-4ce3-ab1d-1effbed42477")
-	)
 	(fp_line
 		(start -3.2 -4.1)
 		(end -2.2 -5.1)
@@ -195,30 +184,72 @@
 		"1"
 		thru_hole
 		circle
-		(at 5.9 -10.5)
+		(at 1.9 -10.5)
 		(size 3.4 3.4)
 		(drill 1.8)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "f8d3c7b8-15f9-5585-8b92-534370ea6bdd")
+		(uuid "f96c6023-3639-5a5d-aa7a-86e6495e6d8e")
 	)
 	(pad
 		"2"
 		thru_hole
 		circle
-		(at 5.9 10.5)
+		(at 9.9 -10.5)
 		(size 3.4 3.4)
 		(drill 1.8)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "d2519b9a-d394-54a7-9553-96b53ac30158")
+		(uuid "812432bb-d313-57d9-b7e6-72df698da034")
+	)
+	(fp_rect
+		(start -3.45 -12.45)
+		(end 15.25 7.35)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "4c365ad5-00ce-58a8-a3b0-cc2d28d77913")
+	)
+	(fp_circle
+		(center 5.9 0)
+		(end 8.4 0)
+		(stroke
+			(width 0.1)
+			(type dash)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "0d6dacbd-4fb7-50f1-bfd9-435d8c04cfc5")
+	)
+	(fp_line
+		(start 1.9 -10.5)
+		(end 1.9 -7)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "71c57462-6836-5cfa-9dbe-0a813194bdd5")
+	)
+	(fp_line
+		(start 9.9 -10.5)
+		(end 9.9 -7)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9d20f165-3cc2-5739-82d8-e4f0f055b0a3")
 	)
 	(fp_text
 		user
-		"mains loop"
-		(at 10.4 -10.5 0)
+		"MAINS LOOP"
+		(at 5.9 -13.4 0)
 		(layer "F.SilkS")
-		(uuid "0a01c5da-c6fc-5b9a-9917-00d2619ebadb")
+		(uuid "5940c674-7da0-5e19-8d30-00b797a592a1")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -226,20 +257,9 @@
 			)
 		)
 	)
-	(fp_rect
-		(start 3.9 -12.45)
-		(end 7.9 12.45)
-		(stroke
-			(width 0.05)
-			(type default)
-		)
-		(fill no)
-		(layer "F.CrtYd")
-		(uuid "69b5d459-73c8-5c81-a28b-cf1c6cd78894")
-	)
 	(embedded_fonts no)
 	(model
-		"${KICAD10_3DMODEL_DIR}/Transformer_THT.3dshapes/Transformer_Zeming_ZMCT103C.step"
+		"${KIPRJMOD}/door_controller.3dshapes/ZMCT103C_loop.wrl"
 		(offset
 			(xyz 0 0 0)
 		)

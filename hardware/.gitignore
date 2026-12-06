@@ -8,3 +8,6 @@ fp-info-cache
 # written by tools/check.sh
 erc.rpt
 __pycache__/
+# 3D models fetched by tools/render.sh, and its DRC report
+.3dmodels/
+drc.rpt
