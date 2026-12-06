@@ -1,0 +1,215 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "41639b38-d37b-5b34-9aa2-157eb43d506a")
+	(paper "A4")
+	(title_block
+		(title "Door controller")
+		(date "2026-12-06")
+		(rev "A (draft)")
+		(company "garage-door")
+		(comment 1 "Generated first draft - see hardware/README.md")
+	)
+	(lib_symbols)
+	(text "Door controller: one board for the shutter motor, replacing the NodeMCU, the USB adapter and both SSRs.\n\n  Supply:  230 V in -> F1 -> RV1 -> R1 -> PS1 (IRM-05-12, isolated) -> +12V -> buck -> +3V3 -> ESP32-C3\n  Motor:   after F1 -> T1 (current sensing) -> override buttons (J3) -> K1 / K2 (interlocked) -> motor (J2)\n\n  ESP32-C3-WROOM-02: Wi-Fi, OTA, Home Assistant; 433 MHz receiver for the Smilo remotes;\n  USB-C for the first flash and logs; inputs for wall buttons (OPEN, CLOSE), a photocell and one AUX input.\n\nDesign notes and the parts list: hardware/README.md\nThis is a generated first draft (hardware/tools/gen_schematic.py): every pin has a wire and a net label.\nNets named AC_* are mains."
+		(exclude_from_sim no)
+		(at 20 25 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "b1d9bb5b-8285-539b-9e66-ee2187e3b7d1")
+	)
+	(sheet
+		(at 30 120)
+		(size 60.96 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "076a12f0-c0d0-5b08-856f-79aa84af9bfb")
+		(property "Sheetname" "Mains and motor"
+			(at 30 119.2884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mains.kicad_sch"
+			(at 30 140.9084 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "door-controller"
+				(path "/41639b38-d37b-5b34-9aa2-157eb43d506a"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 110 120)
+		(size 60.96 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "646cd797-9199-586b-bf61-93b849dc8e71")
+		(property "Sheetname" "Power"
+			(at 110 119.2884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 110 140.9084 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "door-controller"
+				(path "/41639b38-d37b-5b34-9aa2-157eb43d506a"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 270 120)
+		(size 60.96 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "85239502-a0cf-548e-ad53-a3e163962c90")
+		(property "Sheetname" "Inputs and photocell"
+			(at 270 119.2884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "inputs.kicad_sch"
+			(at 270 140.9084 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "door-controller"
+				(path "/41639b38-d37b-5b34-9aa2-157eb43d506a"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 190 120)
+		(size 60.96 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "ddc98ed1-7bf5-5e9e-a89b-5ad3e1786f4c")
+		(property "Sheetname" "MCU, radio, USB"
+			(at 190 119.2884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 190 140.9084 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "door-controller"
+				(path "/41639b38-d37b-5b34-9aa2-157eb43d506a"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

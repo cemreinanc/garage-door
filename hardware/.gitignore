@@ -1,0 +1,10 @@
+# KiCad per-user and temporary files
+*.kicad_prl
+*.lck
+*-backups/
+_autosave-*
+\#auto_saved_files\#
+fp-info-cache
+# written by tools/check.sh
+erc.rpt
+__pycache__/
