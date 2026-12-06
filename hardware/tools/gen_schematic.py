@@ -276,15 +276,15 @@ SHEETS = [
     ("mains.kicad_sch", "Mains and motor", [
         (20, 190, [
             ("Mains in, fuse, surge, 12 V supply", [
-                Part("J1", "Connector:Screw_Terminal_01x02", "MAINS IN (1 L, 2 N)", TB508.format(n=2),
-                     {"1": "AC_L_IN", "2": "AC_N"}, mpn="MKDS 1,5/2-5,08", mfr="Phoenix Contact"),
+                Part("J1", "Connector:Screw_Terminal_01x03", "MAINS IN (1 L, 2 N, 3 N motor)", TB508.format(n=3),
+                     {"1": "AC_L_IN", "2": "AC_N", "3": "AC_N"}, mpn="MKDS 1,5/3-5,08", mfr="Phoenix Contact"),
                 Part("F1", "Device:Fuse", "T3.15A 5x20",
                      "Fuse:Fuseholder_Cylinder-5x20mm_Schurter_0031_8201_Horizontal_Open",
                      {"1": "AC_L_IN", "2": "AC_L"}, mpn="0031.8201 + T3.15A fuse", mfr="Schurter"),
                 Part("RV1", "Device:Varistor", "S14K300", "Varistor:RV_Disc_D15.5mm_W5.9mm_P7.5mm",
                      {"1": "AC_L", "2": "AC_N"}, mpn="S14K300 (14D471K)", mfr="TDK"),
                 R("R1", "10R 2W fusible", "AC_L", "AC_L_PSU",
-                  fp="Resistor_THT:R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal",
+                  fp="Resistor_THT:R_Axial_DIN0414_L11.9mm_D4.5mm_P7.62mm_Vertical",
                   mpn="FKN2WSJT-52-10R or similar flameproof"),
                 Part("PS1", "Converter_ACDC:IRM-05-12", "IRM-05-12",
                      "Converter_ACDC:Converter_ACDC_MeanWell_IRM-05-xx_THT",
@@ -293,10 +293,11 @@ SHEETS = [
             ], "Nets named AC_* carry mains. Keep at least 6 mm, plus a milled slot, between them\n"
                "and the low-voltage side, and at least 3 mm between AC_* nets.\n"
                "PE does not go through the board: join mains PE and motor PE with a lever connector.\n"
-               "PS1 is the isolation barrier (reinforced). R1 protects the supply's input."),
+               "PS1 is the isolation barrier (reinforced). R1 protects the supply's input.\n"
+               "Both neutrals land on J1 (2: incoming N, 3: the motor's blue wire), so N stays local."),
             ("Motor current sensing", [
                 Part("T1", "Device:Transformer_1P_1S", "ZMCT103C", "door_controller:CT_ZMCT103C_PrimaryLoop",
-                     {"1": "AC_L", "2": "AC_L_CT", "3": "CT_A", "4": "CT_B"}, mpn="ZMCT103C", mfr="Zeming"),
+                     {"1": "AC_L_CT", "2": "AC_L", "3": "CT_A", "4": "CT_B"}, mpn="ZMCT103C", mfr="Zeming"),
                 R("R2", "150R 1%", "CT_A", "CT_B"),
                 R("R3", "15k", "+3V3", "CT_B"),
                 R("R4", "10k", "CT_B", "GND"),
@@ -310,8 +311,8 @@ SHEETS = [
         ]),
         (220, 190, [
             ("Motor relays with interlock, manual override", [
-                Part("J3", "Connector:Screw_Terminal_01x04", "OVERRIDE (1 L, 2 UP, 3 DN, 4 RET)", TB508.format(n=4),
-                     {"1": "AC_L_CT", "2": "AC_MOTOR_UP", "3": "AC_MOTOR_DOWN", "4": "AC_L_RLY"},
+                Part("J3", "Connector:Screw_Terminal_01x04", "OVERRIDE (1 L, 2 RET, 3 UP, 4 DN)", TB508.format(n=4),
+                     {"1": "AC_L_CT", "2": "AC_L_RLY", "3": "AC_MOTOR_UP", "4": "AC_MOTOR_DOWN"},
                      mpn="MKDS 1,5/4-5,08", mfr="Phoenix Contact"),
                 Part("K1", RELAY, "RT314012 (UP)", "Relay_THT:Relay_SPDT_Schrack-RT1-16A-FormC_RM5mm",
                      {"A1": "+12V", "A2": "K1_COIL", "11": "AC_L_RLY", "14": "AC_MOTOR_UP", "12": "AC_K1_NC"},
@@ -319,18 +320,19 @@ SHEETS = [
                 Part("K2", RELAY, "RT314012 (DOWN)", "Relay_THT:Relay_SPDT_Schrack-RT1-16A-FormC_RM5mm",
                      {"A1": "+12V", "A2": "K2_COIL", "11": "AC_K1_NC", "14": "AC_MOTOR_DOWN", "12": NC},
                      mpn="RT314012 (alt. HF115F/012-1ZS3)", mfr="TE Connectivity"),
-                Part("J2", "Connector:Screw_Terminal_01x03", "MOTOR (1 UP, 2 N, 3 DOWN)", TB508.format(n=3),
-                     {"1": "AC_MOTOR_UP", "2": "AC_N", "3": "AC_MOTOR_DOWN"}, mpn="MKDS 1,5/3-5,08",
+                Part("J2", "Connector:Screw_Terminal_01x03", "MOTOR (1 UP, 2 empty, 3 DOWN)", TB508.format(n=3),
+                     {"1": "AC_MOTOR_UP", "2": NC, "3": "AC_MOTOR_DOWN"}, mpn="MKDS 1,5/3-5,08",
                      mfr="Phoenix Contact"),
             ], "Interlock: K2 only gets L through K1's NC contact, so UP and DOWN are never both live,\n"
                "whatever the firmware or a failed driver does. If both relays are on, UP wins.\n"
                "Override buttons (off board): two mains-rated 22 mm pushbuttons, each 1 NO + 1 NC.\n"
-               "   J3-1 OVR L -> UP COM      UP NO -> J3-2 OVR UP      UP NC -> DOWN COM\n"
-               "   DOWN NO -> J3-3 OVR DN    DOWN NC -> J3-4 OVR RET\n"
+               "   J3-1 OVR L -> UP COM      UP NO -> J3-3 OVR UP      UP NC -> DOWN COM\n"
+               "   DOWN NO -> J3-4 OVR DN    DOWN NC -> J3-2 OVR RET\n"
                "Pressing a button cuts L from the relays and drives the motor directly.\n"
-               "Without buttons, put a wire link between J3-1 and J3-4.\n"
+               "Without buttons, put a wire link between J3-1 and J3-2.\n"
                "The motor capacitor puts up to ~2x mains across an open contact: relay contacts handle it.\n"
-               "J2 is UP, N, DOWN so the two motor wires (up to ~2x mains apart) aren't neighbours."),
+               "J2's middle position is empty: the two motor wires (up to ~2x mains apart) sit 10 mm\n"
+               "apart. The motor's N goes to J1-3."),
             ("Relay drivers", [
                 R("R6", "100R", "RELAY_UP", "K1_G"),
                 R("R7", "10k", "K1_G", "GND"),

@@ -1,0 +1,19 @@
+(version 1)
+
+# Pads of one mains terminal block (J1-J3) sit at the part's own pitch (5.08 mm terminals:
+# 2.48 mm between pads). The terminal is rated for mains at that pitch.
+(rule "Pins of one terminal block"
+	(condition "(A.memberOfFootprint('J1') && B.memberOfFootprint('J1')) || (A.memberOfFootprint('J2') && B.memberOfFootprint('J2')) || (A.memberOfFootprint('J3') && B.memberOfFootprint('J3'))")
+	(constraint clearance (min 2.4mm)))
+
+# Mains (net class Mains, the AC_* nets) to everything else: reinforced
+# insulation for 230 V, pollution degree 2. The slots under PS1, T1 and the
+# relays lengthen the creepage path where those parts cross the gap.
+# Unused pads (K2's NC contact) have an "unconnected-" net but are mains too.
+(rule "Mains to low voltage clearance"
+	(condition "A.hasNetclass('Mains') && !B.hasNetclass('Mains') && B.NetName != 'unconnected-*'")
+	(constraint clearance (min 6.5mm)))
+
+(rule "Mains to low voltage creepage"
+	(condition "A.hasNetclass('Mains') && !B.hasNetclass('Mains') && B.NetName != 'unconnected-*'")
+	(constraint creepage (min 6.5mm)))

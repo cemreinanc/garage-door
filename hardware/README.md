@@ -2,9 +2,9 @@
 
 A single board that replaces the NodeMCU, its USB adapter and the two SSRs: mains in, motor out, with Wi-Fi, the Smilo receiver, current sensing, wall buttons, a photocell and a manual override on one PCB.
 
-**Status: draft schematic and first placement, no routing yet.** This lives on the `pcb` branch and isn't meant for `main` yet. The installed door still runs the NodeMCU + SSR setup from `firmware/`. The firmware hasn't been ported either (see [Firmware changes](#firmware-changes)).
+**Status: draft schematic and two candidate placements, no routing yet.** This lives on the `pcb` branch and isn't meant for `main` yet. The installed door still runs the NodeMCU + SSR setup from `firmware/`. The firmware hasn't been ported either (see [Firmware changes](#firmware-changes)).
 
-![The placed board in 3D](renders/iso.png)
+![The two candidate layouts at the same scale](renders/compare.png)
 
 ```
 230 V in ─ F1 ─ RV1 ─┬─ R1 ─ PS1 (IRM-05-12, isolated) ─ +12 V ─┬─ relay coils, photocell power, inputs
@@ -22,17 +22,18 @@ A single board that replaces the NodeMCU, its USB adapter and the two SSRs: main
 | `power.kicad_sch` | 12 V rail, 3.3 V buck, voltage sensing |
 | `mcu.kicad_sch` | ESP32-C3 module, buttons, LED, USB-C, 433 MHz receiver socket |
 | `inputs.kicad_sch` | wall-button, photocell and AUX inputs, photocell transmitter switch |
-| `door-controller.kicad_pcb` | the board: outline, slots, keep-outs and placed parts, no tracks yet |
+| `door-controller.kicad_pcb` | layout A (wide): outline, slots, keep-outs and placed parts, no tracks yet |
+| `door-controller-compact.kicad_pcb` | layout B (compact), with its own copies of the project settings (`.kicad_pro`) and rules (`.kicad_dru`) |
 | `door-controller.kicad_dru` | custom design rules, e.g. 6.5 mm from mains to low voltage |
 | `door_controller.pretty/` | project footprint: the current transformer with pads for its mains loop |
 | `door_controller.3dshapes/` | simple stand-in 3D models for parts KiCad's library lacks |
 | `door-controller.pdf` | the schematic as a PDF, for viewing without KiCad |
 | `bom.csv` | parts list exported from the schematic |
-| `renders/` | 3D renders of the board: top, bottom, and two angled views |
+| `renders/` | 3D renders of each layout (top, bottom, two angled views) and `compare.png` |
 | `tools/gen_schematic.py` | the netlist the first draft was generated from |
-| `tools/place_pcb.py` | the coordinates the first placement was generated from |
+| `tools/place_pcb.py` | the coordinates both placements were generated from |
 | `tools/check.sh` | runs ERC and exports the PDF and BOM, using KiCad in Docker |
-| `tools/render.sh` | runs DRC and renders the board in 3D, using KiCad in Docker |
+| `tools/render.sh` | runs DRC and renders the boards in 3D, using KiCad in Docker |
 
 The schematic was generated from `tools/gen_schematic.py`, so every pin has a short wire and a net label rather than drawn connections. It passes ERC with no errors or warnings. The board was placed by `tools/place_pcb.py`.
 
@@ -101,15 +102,15 @@ Two mains-rated pushbuttons wire into J3 and drive the motor directly, so the do
 
 ```
 J3-1 OVR L ─── UP COM
-               UP NO ──── J3-2 OVR UP  (motor UP)
+               UP NO ──── J3-3 OVR UP  (motor UP)
                UP NC ──── DOWN COM
-                          DOWN NO ── J3-3 OVR DN  (motor DOWN)
-                          DOWN NC ── J3-4 OVR RET (back to the relays)
+                          DOWN NO ── J3-4 OVR DN  (motor DOWN)
+                          DOWN NC ── J3-2 OVR RET (back to the relays)
 ```
 
 - **The override takes over.** Pressing either button disconnects L from the relays, so a relay can never fight the override.
 - **UP and DOWN can't both be live.** The same chain trick as the relays applies: pressing both gives UP.
-- **No buttons fitted:** put a wire link between J3-1 and J3-4.
+- **No buttons fitted:** put a wire link between J3-1 and J3-2.
 - **It's protected the same way.** The override runs after the fuse and through the current transformer, so it's fused and the firmware sees it.
 - **Mount the buttons in the box lid, with plastic actuators.** They switch mains, so they need the same care as the rest of the mains wiring.
 
@@ -122,39 +123,82 @@ The box will be 3D printed and designed later, once the board outline exists. Th
 - **A plastic box.** Metal would block 433 MHz and Wi-Fi.
 - **The ESP32's antenna at the board edge,** with no copper under it.
 - **The receiver at the end farthest from the relays and the supply,** with its 17.3 cm antenna wire leading out of the box.
-- **Mains terminals on one edge and low-voltage terminals on the opposite edge,** with cable entries to match.
+- **Mains terminals on one edge and low-voltage terminals on another,** with cable entries to match.
 
-## Placement
+### Mains terminals
 
-![Top view](renders/top.png)
+| terminal | pins |
+|---|---|
+| J1 MAINS IN | 1 L, 2 N, 3 N for the motor (its blue wire) |
+| J2 MOTOR | 1 UP (brown), 2 empty, 3 DOWN (black) |
+| J3 OVERRIDE | 1 L, 2 RET, 3 UP, 4 DOWN (see above) |
 
-The board is **124 × 95 mm**, two layers. The other renders are in [`renders/`](renders/): [angled from the back](renders/iso-back.png) and [bottom](renders/bottom.png).
+- **Both neutrals land on J1,** so N stays in one place on the board instead of running across it to the motor terminal.
+- **J2's middle position is empty.** The two motor wires can be up to ~2× mains apart, and the gap puts 10 mm between them.
+- **PE goes to a lever connector in the box,** not through the board.
 
-- **Mains is the top-left strip** (y < 40 mm, x < 90 mm). The mains terminals sit along the top edge with their wire entries facing out: MAINS IN (J1), OVERRIDE (J3), MOTOR (J2). Below them are the fuse, varistor and fusible resistor.
-- **Three parts cross the line:** PS1, T1 and the relays, each with its mains pins at the top and its low-voltage pins at the bottom. A milled slot under each one lengthens the creepage path.
-- **The isolation band between the zones is a keep-out:** no tracks, vias or copper pours, along y = 36.5–43.5 mm and x = 86.5–93.5 mm.
-- **DRC enforces 6.5 mm clearance and creepage from any mains net to anything else** (`door-controller.kicad_dru`). Today's placement passes it.
-- **The motor terminal J2 is UP, N, DOWN.** UP and DOWN can be up to ~2× mains apart, so they aren't neighbours.
-- **The ESP32 is top-right.** Its antenna is at the board edge, over a keep-out with no copper on either layer. USB-C is on the right edge, with RESET and BOOT/LEARN beside the module.
-- **The 433 MHz receiver socket is bottom-right,** far from the relays, the supply and the buck converter. The receiver module stands up from the socket; it isn't in the render.
-- **Power is bottom-left,** under PS1's 12 V pins: bulk capacitor, voltage sensing, polyfuse and the 3.3 V buck.
-- **Low voltage along the bottom edge:** the four input channels sit just above their terminals (WALL J4, PHOTOCELL J5, AUX J6), whose wire entries face the bottom edge. The photocell transmitter switch is next to them.
-- **Four M3 holes for the box,** at three corners and on the right edge (the fourth corner is the ESP32's antenna). Use printed pegs or nylon screws; H1 is in the mains corner.
-- **The bottom-right quarter is mostly empty.** That's room for later, or a second pass could shrink the board. The width is set by the mains strip plus the ESP32, and the height by the left column (fuse, PS1, power).
+## Placement: two candidates
 
-**DRC today:**
-- No clearance, creepage, courtyard or hole errors.
-- What's left: 205 unrouted connections (expected before routing) and some silkscreen overlaps, which get tidied during routing.
+![Both layouts at the same scale](renders/compare.png)
+
+Both are two-layer boards with the same parts, the same rules, and no tracks yet. Each passes DRC: no clearance, creepage, courtyard or hole errors. What's left in both is the 205 unrouted connections (expected before routing) and some silkscreen overlaps, which get tidied during routing.
+
+| | A: wide | B: compact |
+|---|---|---|
+| size | 124 × 95 mm (11,780 mm²) | **100 × 80 mm (8,000 mm², −32 %)** |
+| mains | strip along the top-left, terminals on the top edge | column down the left edge, terminals on the left edge |
+| low-voltage terminals | bottom edge | bottom edge |
+| free space | the bottom-right quarter is mostly empty | very little |
+| routing | roomy, easy to rework | tighter; mains needs 1.5 mm tracks and both layers in places |
+| renders | [top](renders/wide/top.png) · [angled](renders/wide/iso.png) · [back](renders/wide/iso-back.png) · [bottom](renders/wide/bottom.png) | [top](renders/compact/top.png) · [angled](renders/compact/iso.png) · [back](renders/compact/iso-back.png) · [bottom](renders/compact/bottom.png) |
+
+**What both share:**
+- **Four parts cross the mains/low-voltage line:** PS1, T1, K1 and K2. Each has its mains pins on one side and low-voltage pins on the other, with a milled slot under it to lengthen the creepage path.
+- **The isolation band between the zones is a keep-out:** no tracks, vias or copper pours.
+- **DRC enforces 6.5 mm clearance and creepage from any mains net to anything else** (`door-controller.kicad_dru`).
+- **The ESP32 is top-right,** with its antenna at the board edge over a copper keep-out. USB-C is on the right edge, and RESET and BOOT/LEARN are next to the module.
+- **The power circuitry sits next to PS1's 12 V pins:** bulk capacitor, voltage sensing, polyfuse and the 3.3 V buck.
+- **The four input channels sit above their terminals** (WALL J4, PHOTOCELL J5, AUX J6), whose wire entries face the bottom edge.
+- **Four mounting holes for printed pegs or nylon screws.** Holes in the mains zone need plastic.
+- **The 433 MHz receiver module stands up from its socket** and isn't in the renders.
+
+### A: wide
+
+![Layout A](renders/wide/iso.png)
+
+- **Mains is the top-left strip,** y < 40 mm and x < 90 mm, with the mains terminals on the top edge.
+- **PS1 and both relays stand vertically across the boundary,** mains pins up.
+- **The receiver is bottom-right,** far from everything noisy.
+- **Width and height are fixed by the parts.** The width comes from the mains strip plus the ESP32, the height from the left column (fuse, PS1, power).
+- **There's spare room in the bottom-right quarter.**
+
+### B: compact
+
+![Layout B](renders/compact/iso.png)
+
+- **Mains is a 34 mm column down the left edge.** The terminals sit on that edge with their wire entries facing out: J1 at the top, then J3, then J2. The fuse, the upright fusible resistor and the varistor fill the rest.
+- **PS1, T1, K1 and K2 stack in one column across a vertical boundary** at x = 34–39.5 mm. The two relays are 17 mm apart, which leaves a lane between them for the K1 NC to K2 COM link.
+- **The low-voltage side is one solid rectangle:**
+  - the current-transformer circuit next to T1;
+  - the relay drivers beside the coils;
+  - the power circuitry under PS1;
+  - the ESP32, buttons and USB top-right;
+  - the receiver socket on the right edge;
+  - the photocell switch and the inputs above the bottom terminals.
+- **Routing check:** every mains connection has a path with ≥ 2.5 mm clearance at 1.5 mm track width, using the bottom layer where two cross. That still needs confirming during routing.
+- **The receiver is about 6 mm from the buck converter's inductor,** closer than in A. Its 3.3 V supply is filtered (FB1, C14, C15); watch reception on the first board.
 
 **3D models:**
 - KiCad's library has no model for the IRM-05, the ZMCT103C or the HRO USB-C socket. They're simple boxes of the right size in `door_controller.3dshapes/`; the ZMCT103C one also shows its mains wire loop.
 - The relays use KiCad's RT2 model, which has the same body.
 
-**Next: routing.**
-- Mains tracks 2 mm wide.
-- A ground pour on the low-voltage side only.
-- Short loops for the buck converter.
-- The CT signal routed away from the relay drivers.
+**Next:**
+- **Pick a layout.** Delete the other board (and, for B, rename it to `door-controller.kicad_pcb`).
+- **Route:**
+  - mains tracks 1.5–2 mm wide;
+  - a ground pour on the low-voltage side only;
+  - short loops for the buck converter;
+  - the CT signal routed away from the relay drivers.
 
 ## GPIO map
 
@@ -222,7 +266,7 @@ New features on top:
 
 - **ZMCT103C hole and height.** The project footprint assumes the hole runs through the body's short side, at its centre; both loop pads sit 10.5 mm out on the mains side. Listings give the height as 13–18 mm, and the stand-in model uses 15.5 mm. Check both against a real part.
 - **Receiver pin order and height.** The socket is VCC, DATA, DATA, GND (RX470-4 / generic 433 MHz order); check it against the WL101-341's silkscreen. The module stands up from the socket, so its height sets the box's inside height at that corner.
-- **Terminal pin spacing.** Neighbouring pads on the 5.08 mm mains terminals are 2.48 mm apart, which a DRC rule allows for J1–J3 only. If more creepage is wanted between L, UP and DOWN, add milled slots between those pads or use 7.5 mm terminals.
+- **Terminal pin spacing.** Neighbouring pads on the 5.08 mm mains terminals are 2.48 mm apart, which a DRC rule allows for J1–J3 only. J2 already leaves its middle position empty. If more creepage is wanted on J3 (L, RET, UP, DOWN), add milled slots between its pads or use 7.5 mm terminals.
 - **Fuse rating.** Size F1 at about 1.5–2× the motor's rated current, slow-blow (T3.15A suits a motor up to ~1.5–2 A).
 - **AP63203 parts.** Check the inductor and capacitor values against the AP63203 datasheet's table for 3.3 V.
 - **IRM-05-12 capacitive load.** Check its maximum output capacitance against C3 (470 µF).
