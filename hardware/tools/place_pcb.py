@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
-"""First placement of the door controller PCB (no tracks yet).
+"""Placement of the door controller PCB (no tracks).
 
 Runs in KiCad's Python (pcbnew). Reads the netlist exported from the
-schematic, places every footprint at its position in LAYOUTS below, assigns
+schematic, places every footprint at its position in LAYOUT below, assigns
 the pads' nets, draws the board outline, the isolation slots and keep-out
-areas.
+areas, and writes door-controller.kicad_pcb. route_pcb.py adds the tracks.
 
-There are two candidate layouts (LAYOUTS below): "wide" writes
-door-controller.kicad_pcb, "compact" writes door-controller-compact.kicad_pcb
-(plus copies of the project's net classes and rules under that name).
-
-A bootstrap tool like gen_schematic.py: once a board is edited in KiCad,
+A bootstrap tool like gen_schematic.py: once the board is edited in KiCad,
 the .kicad_pcb is the source; don't run this again over hand edits.
-hardware/tools/render.sh runs it in the kicad/kicad Docker image.
+hardware/tools/route.sh runs it in the kicad/kicad Docker image.
 
-    python3 place_pcb.py NETLIST [wide|compact ...]
+    python3 place_pcb.py NETLIST
 
 Coordinates are millimetres from the board's top-left corner, y down.
 Rotation is in degrees, counter-clockwise as seen from the top.
 """
-import json
 import os
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,60 +52,26 @@ def input_channels(xs, rows):
 #   T1 0: mains loop pads up; 90: loop pads left.
 #   Terminal blocks: wire entry at the bottom (0), top (180) or left edge (270).
 #   J7 90: USB opening to the right edge.
-LAYOUTS = {}
-
-# ---------------------------------------------------------------- wide (A)
-# Mains in a strip along the top-left (y < 40 for x < 90), ESP32 top-right.
-LAYOUTS["wide"] = dict(
-    file="door-controller.kicad_pcb",
-    size=(124.0, 95.0),
-    slots=[(4.0, 39.0, 27.0, 41.0), (31.0, 39.0, 47.0, 41.0), (53.0, 39.0, 80.0, 41.0)],
-    isolation=[(0, 36.5), (86.5, 36.5), (86.5, 0), (93.5, 0), (93.5, 43.5), (0, 43.5)],
-    antenna=[(93.0, 0), (122.0, 0), (122.0, 6.6), (93.0, 6.6)],
-    texts=[("MAINS 230V - DANGER", 67.0, 16.6, 1.5), ("LOW VOLTAGE", 66.0, 66.5, 1.2),
-           ("door-controller rev A (draft)", 104.0, 86.0, 1.0)],
-    place={
-        "J1": (22.16, 7.0, 180), "RV1": (30.0, 4.5, 0), "F1": (9.0, 18.0, 0), "R1": (38.0, 13.5, 270),
-        "PS1": (17.0, 28.0, 270), "T1": (33.0, 46.0, 0),
-        "J3": (65.24, 7.0, 180), "J2": (83.16, 7.0, 180), "K1": (62.0, 48.0, 90), "K2": (79.0, 48.0, 90),
-        "D1": (58.25, 52.5, 180), "Q1": (55.0, 56.5, 0), "R6": (51.0, 55.5, 90), "R7": (51.0, 59.0, 90),
-        "R8": (60.5, 56.0, 90), "D2": (60.5, 59.5, 90),
-        "D3": (75.25, 52.5, 180), "Q2": (72.0, 56.5, 0), "R9": (68.0, 55.5, 90), "R10": (68.0, 59.0, 90),
-        "R11": (77.5, 56.0, 90), "D4": (77.5, 59.5, 90),
-        "R2": (38.9, 56.5, 0), "R3": (34.0, 59.5, 0), "R4": (34.0, 62.0, 0), "C1": (38.5, 61.0, 90),
-        "R5": (43.0, 59.5, 0), "C2": (43.0, 62.0, 0),
-        "C3": (11.0, 77.0, 0), "C4": (21.5, 74.0, 90), "F3": (25.0, 74.0, 90),
-        "R12": (29.0, 73.5, 90), "R13": (29.0, 77.0, 90), "C5": (31.5, 77.0, 90),
-        "TP1": (21.5, 78.5, 0), "TP3": (25.0, 78.5, 0),
-        "D5": (14.0, 86.0, 0), "D6": (14.0, 90.5, 0),
-        "C6": (20.0, 86.0, 90), "C7": (22.5, 86.0, 90), "U2": (26.0, 87.0, 0), "C8": (26.0, 84.0, 0),
-        "L1": (31.0, 87.0, 0), "C9": (29.0, 91.0, 0), "C10": (32.5, 91.0, 0), "TP2": (35.0, 86.5, 0),
-        "U1": (107.5, 13.15, 0),
-        "C11": (96.0, 9.5, 90), "C12": (96.0, 13.0, 90), "R14": (96.0, 17.0, 90), "C13": (96.0, 20.0, 90),
-        "SW2": (98.5, 27.0, 0), "SW1": (108.0, 27.0, 0),
-        "R15": (104.0, 32.5, 0), "R16": (104.0, 35.0, 0), "R17": (98.0, 32.5, 0), "R18": (98.0, 35.0, 0),
-        "D7": (98.0, 37.5, 0), "TP4": (104.0, 38.0, 0),
-        "J7": (120.0, 33.0, 90), "U7": (112.0, 34.0, 0), "R19": (112.0, 38.0, 0), "R20": (112.0, 31.0, 0),
-        "J8": (115.0, 66.0, 0), "FB1": (110.0, 66.0, 0), "C14": (110.0, 69.0, 0), "C15": (110.0, 71.5, 0),
-        "J4": (40.0, 89.5, 0), "J5": (55.0, 89.5, 0), "J6": (73.0, 89.5, 0),
-        "Q3": (88.0, 76.0, 0), "R29": (88.0, 79.5, 0), "R30": (92.0, 79.5, 90), "Q4": (92.0, 76.0, 0),
-        "H1": (4.0, 4.0, 0), "H2": (4.0, 91.0, 0), "H3": (120.0, 91.0, 0), "H4": (120.0, 48.0, 0),
-        **input_channels((40.0, 52.0, 64.0, 76.0), (71.5, 75.5, 79.5, 83.0)),
-    },
-)
-
-# ------------------------------------------------------------- compact (B)
+#
 # Mains in a column down the left edge (x < 34). PS1, T1, K1 and K2 stand in a
 # column across the boundary at x = 34-39.5, AC side left; everything right of
 # it is low voltage, with the ESP32 top-right and the terminals on the bottom.
-LAYOUTS["compact"] = dict(
-    file="door-controller-compact.kicad_pcb",
+LAYOUT = dict(
+    file="door-controller.kicad_pcb",
     size=(100.0, 80.0),
     slots=[(35.0, 2.0, 37.0, 25.0), (35.0, 28.5, 37.0, 44.0), (35.0, 47.5, 37.0, 59.5), (35.0, 64.5, 37.0, 76.5)],
     isolation=[(34.0, 0), (39.5, 0), (39.5, 80.0), (34.0, 80.0)],
     antenna=[(70.5, 0), (99.5, 0), (99.5, 6.6), (70.5, 6.6)],
-    texts=[("MAINS", 24.0, 44.6, 1.2), ("LOW VOLTAGE", 74.0, 69.0, 1.2),
-           ("door-controller rev A (draft)", 60.0, 40.0, 1.2, "back")],
+    texts=[("MAINS", 17.0, 41.2, 1.2), ("door-controller rev A (draft)", 60.0, 40.0, 1.2, "back"),
+           # terminal names and pin labels; a name that starts with a reference replaces it
+           ("J1 MAINS IN", 5.6, 6.4, 0.8), ("L", 12.6, 10.5, 1.0), ("N", 12.6, 15.58, 1.0), ("N", 12.6, 20.66, 1.0),
+           ("J3 OVERRIDE", 5.6, 38.9, 0.8), ("L", 12.9, 42.5, 1.0), ("RET", 12.9, 47.58, 1.0),
+           ("UP", 12.9, 52.66, 1.0), ("DN", 12.9, 57.74, 1.0),
+           ("J2 MOTOR", 5.6, 61.4, 0.8), ("UP", 12.9, 65.0, 1.0), ("DN", 12.9, 75.16, 1.0),
+           ("J4 WALL", 60.0, 67.6, 0.8), ("OPEN", 56.5, 69.9, 0.8), ("CLS", 60.0, 69.9, 0.8), ("GND", 63.5, 69.9, 0.8),
+           ("J5 PHOTOCELL", 73.75, 67.6, 0.8), ("+12V", 68.5, 69.9, 0.8), ("TX+", 72.0, 69.9, 0.8),
+           ("GND", 75.5, 69.9, 0.8), ("BEAM", 79.0, 69.9, 0.8),
+           ("J6 AUX", 87.0, 67.6, 0.8), ("IN", 83.5, 69.9, 0.8), ("GND", 87.0, 69.9, 0.8), ("+12V", 90.5, 69.9, 0.8)],
     place={
         # mains column: terminals on the left edge, wire entries facing out
         "H1": (4.0, 3.5, 0), "H2": (5.0, 31.5, 0),
@@ -140,14 +100,17 @@ LAYOUTS["compact"] = dict(
         "C3": (60.5, 33.5, 0), "C4": (64.0, 41.0, 90), "F3": (67.0, 41.5, 90),
         "R12": (64.0, 44.5, 90), "R13": (64.0, 48.0, 90), "C5": (67.0, 47.0, 90),
         "TP1": (70.0, 46.5, 0), "TP3": (70.0, 49.5, 0),
-        "D5": (73.0, 38.0, 0), "D6": (73.0, 42.0, 0), "C6": (78.5, 39.0, 90), "C7": (80.5, 39.0, 90),
-        "U2": (83.5, 39.5, 0), "C8": (83.5, 43.0, 0), "L1": (79.5, 44.5, 0),
-        "C9": (77.0, 48.5, 0), "C10": (81.0, 48.5, 0), "TP2": (85.0, 48.0, 0),
-        # 433 MHz receiver on the right edge
-        "J8": (88.0, 41.0, 90), "FB1": (87.5, 45.0, 0), "C14": (91.0, 45.0, 0), "C15": (88.0, 47.5, 0),
-        # inputs above their terminals on the bottom edge, photocell switch on the right
+        # buck: input caps under U2's VIN and GND pins, L1 right of its SW pin,
+        # output caps under L1 (route_pcb.py draws these tracks by hand)
+        "D5": (73.5, 39.3, 180), "D6": (73.5, 43.0, 180),
+        "U2": (80.0, 40.3, 0), "C7": (80.0, 42.8, 0), "C6": (80.0, 44.7, 0), "C8": (81.4, 37.7, 0),
+        "L1": (85.3, 40.3, 0), "C9": (86.8, 44.3, 270), "C10": (84.7, 44.3, 270), "TP2": (82.0, 48.0, 0),
+        # photocell transmitter switch, right of the buck
+        "Q3": (90.5, 39.0, 0), "Q4": (95.5, 39.0, 0), "R29": (90.5, 42.5, 0), "R30": (95.5, 42.5, 0),
+        # 433 MHz receiver on the right edge, ~18 mm from the buck's inductor; module stands up
+        "J8": (97.5, 54.5, 0), "FB1": (94.3, 55.0, 90), "C14": (94.3, 58.6, 90), "C15": (94.3, 62.0, 90),
+        # inputs above their terminals on the bottom edge
         "J4": (56.5, 74.5, 0), "J5": (68.5, 74.5, 0), "J6": (83.5, 74.5, 0),
-        "Q3": (97.0, 56.0, 0), "R29": (97.0, 59.5, 0), "R30": (97.0, 62.0, 0), "Q4": (97.0, 65.5, 0),
         "H3": (96.5, 76.5, 0), "H4": (96.5, 49.0, 0),
         **input_channels((58.5, 68.5, 78.5, 88.5), (52.5, 56.5, 61.0, 65.0)),
     },
@@ -284,29 +247,106 @@ def text(board, s, x, y, size=1.5, side="front"):
     board.Add(t)
 
 
-def project_files(out):
-    """A board other than door-controller.kicad_pcb gets its own copy of the project's
-    net classes and design rules, so DRC treats it the same."""
-    base = os.path.splitext(out)[0]
-    if os.path.basename(base) == "door-controller":
-        return
-    with open(os.path.join(HW, "door-controller.kicad_pro")) as f:
-        pro = json.load(f)
-    pro["meta"]["filename"] = os.path.basename(base) + ".kicad_pro"
-    with open(base + ".kicad_pro", "w") as f:
-        json.dump(pro, f, indent=2)
-    shutil.copyfile(os.path.join(HW, "door-controller.kicad_dru"), base + ".kicad_dru")
+# ------------------------------------------------------------------ silkscreen
+SILK_GAP = 0.2      # between a reference and anything else on the silkscreen or a pad
 
 
-def build(layout, comps, pin_nets):
-    L = LAYOUTS[layout]
+def to_mm(v):
+    return (pcbnew.ToMM(v.x) - ORIGIN[0], pcbnew.ToMM(v.y) - ORIGIN[1])
+
+
+def box_mm(b, grow=0.0):
+    x0, y0 = to_mm(b.GetOrigin())
+    x1, y1 = to_mm(b.GetEnd())
+    return (min(x0, x1) - grow, min(y0, y1) - grow, max(x0, x1) + grow, max(y0, y1) + grow)
+
+
+def overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def place_refs(board, L):
+    """Move each reference designator next to its part, where it touches no
+    pad, no other silkscreen and no other part's body; hide it where nothing fits."""
+    W, H = L["size"]
+    fps = list(board.GetFootprints())
+    yard, body = {}, {}
+    for fp in fps:
+        r = fp.GetReference()
+        c = fp.GetCourtyard(pcbnew.F_CrtYd)
+        yard[r] = box_mm(c.BBox() if c.OutlineCount() else fp.GetBoundingBox(False))
+        fab = [box_mm(g.GetBoundingBox()) for g in fp.GraphicalItems()
+               if g.GetClass() == "PCB_SHAPE" and g.GetLayer() == pcbnew.F_Fab]
+        body[r] = ((min(b[0] for b in fab), min(b[1] for b in fab), max(b[2] for b in fab), max(b[3] for b in fab))
+                   if fab else yard[r])
+    pads = [(fp.GetReference(), box_mm(p.GetBoundingBox(), SILK_GAP)) for fp in fps for p in fp.Pads()]
+    lines = [(fp.GetReference(), box_mm(g.GetBoundingBox(), SILK_GAP)) for fp in fps
+             for g in fp.GraphicalItems()
+             if g.GetClass() in ("PCB_SHAPE", "PCB_TEXT") and g.GetLayer() == pcbnew.F_SilkS]
+    fixed = [box_mm(d.GetBoundingBox(), SILK_GAP) for d in board.GetDrawings()
+             if d.GetClass() == "PCB_TEXT" and d.GetLayer() == pcbnew.F_SilkS]
+    fixed += [(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3) for x0, y0, x1, y1 in L["slots"]]
+    area = lambda r: (yard[r][2] - yard[r][0]) * (yard[r][3] - yard[r][1])  # noqa: E731
+    titled = {t[0].split()[0] for t in L["texts"]}
+    placed = []
+    hidden = []
+    for fp in sorted(fps, key=lambda f: -area(f.GetReference())):
+        ref = fp.GetReference()
+        f = fp.Reference()
+        if ref.startswith("H") or ref in titled:
+            f.SetVisible(False)
+            continue
+        f.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
+        f.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
+        x0, y0, x1, y1 = yard[ref]
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        done = False
+        for size in (1.0, 0.8):
+            f.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
+            f.SetTextThickness(mm(size * 0.15))
+            tw = len(ref) * size * 0.9
+            g = SILK_GAP + 0.1
+            cands = []
+            for e in (0.0, 0.6):   # right at the courtyard, then a little further out
+                cands += [(cx, y0 - g - e - size / 2, 0), (cx, y1 + g + e + size / 2, 0),
+                          (x1 + g + e + tw / 2, cy, 0), (x0 - g - e - tw / 2, cy, 0),
+                          (x1 + g + e + size / 2, cy, 90), (x0 - g - e - size / 2, cy, 90),
+                          (x0 + tw / 2, y0 - g - e - size / 2, 0), (x1 - tw / 2, y0 - g - e - size / 2, 0),
+                          (x0 + tw / 2, y1 + g + e + size / 2, 0), (x1 - tw / 2, y1 + g + e + size / 2, 0)]
+            if area(ref) > 150:   # big parts: the reference goes inside the outline first
+                cands.insert(0, (cx, cy, 0))
+            for x, y, rot in cands:
+                f.SetTextAngleDegrees(rot)
+                f.SetPosition(pt(x, y))
+                bb = box_mm(f.GetBoundingBox())
+                if bb[0] < 0.5 or bb[1] < 0.5 or bb[2] > W - 0.5 or bb[3] > H - 0.5:
+                    continue
+                if any(overlaps(bb, b) for _, b in pads + lines):
+                    continue
+                if any(overlaps(bb, b) for b in fixed + placed):
+                    continue
+                if any(overlaps(bb, body[r]) for r in body if r != ref and not r.startswith("H")):
+                    continue
+                placed.append((bb[0] - SILK_GAP, bb[1] - SILK_GAP, bb[2] + SILK_GAP, bb[3] + SILK_GAP))
+                done = True
+                break
+            if done:
+                break
+        if not done:
+            f.SetVisible(False)
+            hidden.append(ref)
+    return hidden
+
+
+def build(comps, pin_nets):
+    L = LAYOUT
     W, H = L["size"]
     place = L["place"]
     out = os.path.join(HW, L["file"])
     missing = set(comps) - set(place)
     extra = set(place) - set(comps)
     if missing or extra:
-        raise SystemExit(f"{layout}: not placed: {sorted(missing)}  unknown: {sorted(extra)}")
+        raise SystemExit(f"not placed: {sorted(missing)}  unknown: {sorted(extra)}")
 
     board = pcbnew.BOARD()
     board.SetCopperLayerCount(2)
@@ -356,18 +396,18 @@ def build(layout, comps, pin_nets):
     keepout(board, "antenna", L["antenna"], pads_ok=False)
     for t in L["texts"]:
         text(board, *t)
+    hidden = place_refs(board, L)
 
     board.Save(out)
-    project_files(out)
-    print(f"{layout}: wrote {out}, {W:g} x {H:g} mm, {len(comps)} footprints, {len(netinfo)} nets")
+    print(f"wrote {out}, {W:g} x {H:g} mm, {len(comps)} footprints, {len(netinfo)} nets")
+    if hidden:
+        print(f"no room on the silkscreen for: {' '.join(sorted(hidden))} (hidden; still on F.Fab)")
 
 
 def main():
     netlist = sys.argv[1] if len(sys.argv) > 1 else "/tmp/door.net"
-    layouts = sys.argv[2:] or list(LAYOUTS)
     comps, pin_nets = load_netlist(netlist)
-    for layout in layouts:
-        build(layout, comps, pin_nets)
+    build(comps, pin_nets)
 
 
 if __name__ == "__main__":

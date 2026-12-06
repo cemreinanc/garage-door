@@ -225,8 +225,8 @@
 		(uuid "0d6dacbd-4fb7-50f1-bfd9-435d8c04cfc5")
 	)
 	(fp_line
-		(start 1.9 -10.5)
-		(end 1.9 -7)
+		(start 1.9 -8.5)
+		(end 1.9 -5.3)
 		(stroke
 			(width 0.12)
 			(type default)
@@ -235,8 +235,8 @@
 		(uuid "71c57462-6836-5cfa-9dbe-0a813194bdd5")
 	)
 	(fp_line
-		(start 9.9 -10.5)
-		(end 9.9 -7)
+		(start 9.9 -8.5)
+		(end 9.9 -5.3)
 		(stroke
 			(width 0.12)
 			(type default)

@@ -11,3 +11,5 @@ __pycache__/
 # 3D models fetched by tools/render.sh, and its DRC report
 .3dmodels/
 drc*.rpt
+.work/
+.cache/

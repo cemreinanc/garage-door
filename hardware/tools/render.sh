@@ -1,40 +1,26 @@
 #!/bin/sh
-# Runs DRC on the candidate boards and renders them in 3D, using KiCad in Docker.
-#   ./hardware/tools/render.sh                  DRC + renders of both boards as they are
-#   ./hardware/tools/render.sh --place          first re-place them from tools/place_pcb.py
-#                                               (overwrites hand edits in the .kicad_pcb files)
-#   ./hardware/tools/render.sh [--place] compact   only one layout (wide or compact)
-# The 3D models the boards use are fetched once from KiCad's library into
-# hardware/.3dmodels (git-ignored). Renders go to hardware/renders/<layout>/.
+# Runs DRC on door-controller.kicad_pcb and renders it in 3D, using KiCad in Docker.
+#   ./hardware/tools/render.sh
+# The 3D models the board uses are fetched once from KiCad's library into
+# hardware/.3dmodels (git-ignored). The DRC report goes to hardware/drc.rpt
+# (git-ignored), the renders to hardware/renders/.
 set -eu
 cd "$(dirname "$0")/.."
 IMAGE=kicad/kicad:10.0
 MODELS_URL=https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/master
+BOARD=door-controller.kicad_pcb
 run() { docker run --rm --platform linux/amd64 -v "$PWD":/w -w /w "$IMAGE" "$@"; }
 
-PLACE=
-if [ "${1:-}" = "--place" ]; then PLACE=1; shift; fi
-LAYOUTS=${*:-wide compact}
-board() { [ "$1" = wide ] && echo door-controller.kicad_pcb || echo "door-controller-$1.kicad_pcb"; }
-
-if [ -n "$PLACE" ]; then
-  run sh -c "kicad-cli sch export netlist --format kicadsexpr -o /tmp/door.net door-controller.kicad_sch >/dev/null &&
-             python3 tools/place_pcb.py /tmp/door.net $LAYOUTS"
-fi
-
-# Fetch any 3D model the boards need that isn't cached yet.
-mkdir -p .3dmodels
-BOARDS=$(for l in $LAYOUTS; do board "$l"; done)
+# Fetch any 3D model the board needs that isn't cached yet.
+mkdir -p .3dmodels renders
 run python3 -c '
 import sys, pcbnew
-names = set()
-for path in sys.argv[1:]:
-    b = pcbnew.LoadBoard(path)
-    names |= {m.m_Filename for f in b.GetFootprints() for m in f.Models()}
+b = pcbnew.LoadBoard(sys.argv[1])
+names = {m.m_Filename for f in b.GetFootprints() for m in f.Models()}
 for m in sorted(names):
     if m.startswith("${KICAD10_3DMODEL_DIR}/"):
         print(m.split("}/", 1)[1])
-' $BOARDS | while read -r model; do
+' $BOARD | while read -r model; do
   [ -s ".3dmodels/$model" ] && continue
   mkdir -p ".3dmodels/$(dirname "$model")"
   if ! curl -fsSL -o ".3dmodels/$model" "$MODELS_URL/$model"; then
@@ -43,18 +29,14 @@ for m in sorted(names):
   fi
 done
 
-for l in $LAYOUTS; do
-  b=$(board "$l")
-  mkdir -p "renders/$l"
-  echo "== $l ($b)"
-  run sh -c "
-    kicad-cli pcb drc --severity-all -o drc-$l.rpt $b >/dev/null
-    grep -E '^\[' drc-$l.rpt | sed 's/\].*/]/' | sort | uniq -c
-    R='kicad-cli pcb render -D KICAD10_3DMODEL_DIR=/w/.3dmodels --quality high --background opaque'
-    \$R --side top -w 2400 -h 1840 -o renders/$l/top.png $b >/dev/null
-    \$R --perspective --floor --rotate '-38,0,-28' --zoom 0.85 -w 2400 -h 1600 -o renders/$l/iso.png $b >/dev/null
-    \$R --perspective --floor --rotate '-38,0,152' --zoom 0.85 -w 2400 -h 1600 -o renders/$l/iso-back.png $b >/dev/null
-    \$R --side bottom -w 2400 -h 1840 -o renders/$l/bottom.png $b >/dev/null
-  "
-done
+run sh -c "
+  kicad-cli pcb drc --severity-all -o drc.rpt $BOARD >/dev/null
+  grep -E '^\[' drc.rpt | sed 's/\].*/]/' | sort | uniq -c
+  grep -E '^\*\* Found' drc.rpt
+  R='kicad-cli pcb render -D KICAD10_3DMODEL_DIR=/w/.3dmodels --quality high --background opaque'
+  \$R --side top -w 2400 -h 1840 -o renders/top.png $BOARD >/dev/null
+  \$R --perspective --floor --rotate '-38,0,-28' --zoom 0.85 -w 2400 -h 1600 -o renders/iso.png $BOARD >/dev/null
+  \$R --perspective --floor --rotate '-38,0,152' --zoom 0.85 -w 2400 -h 1600 -o renders/iso-back.png $BOARD >/dev/null
+  \$R --side bottom -w 2400 -h 1840 -o renders/bottom.png $BOARD >/dev/null
+"
 echo "renders in hardware/renders/"
