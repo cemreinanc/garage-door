@@ -1,0 +1,578 @@
+[
+ {
+  "lcsc": "C15850",
+  "value": "10u",
+  "footprint": "C_0805_2012Metric",
+  "mpn": "CL21A106KAYNNNE",
+  "refs": [
+   "C1",
+   "C11",
+   "C14",
+   "C6"
+  ],
+  "kind": "SMD",
+  "smd_joints": 8,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C45783",
+  "value": "22u",
+  "footprint": "C_0805_2012Metric",
+  "mpn": "CL21A226MAQNNNE",
+  "refs": [
+   "C10",
+   "C9"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C14663",
+  "value": "100n",
+  "footprint": "C_0603_1608Metric",
+  "mpn": "CC0603KRX7R9BB104",
+  "refs": [
+   "C12",
+   "C15",
+   "C4",
+   "C5",
+   "C7",
+   "C8"
+  ],
+  "kind": "SMD",
+  "smd_joints": 12,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C15849",
+  "value": "1u",
+  "footprint": "C_0603_1608Metric",
+  "mpn": "CL10A105KB8NNNC",
+  "refs": [
+   "C13"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C57112",
+  "value": "10n",
+  "footprint": "C_0603_1608Metric",
+  "mpn": "0603B103K500NT",
+  "refs": [
+   "C2"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C88740",
+  "value": "470u 25V",
+  "footprint": "CP_Radial_D10.0mm_P5.00mm",
+  "mpn": "25YXJ470M10X12.5",
+  "refs": [
+   "C3"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 2
+ },
+ {
+  "lcsc": "C81598",
+  "value": "1N4148W",
+  "footprint": "D_SOD-123",
+  "mpn": "1N4148W",
+  "refs": [
+   "D1",
+   "D10",
+   "D12",
+   "D14",
+   "D3",
+   "D8"
+  ],
+  "kind": "SMD",
+  "smd_joints": 12,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C113958",
+  "value": "SMAJ15A",
+  "footprint": "D_SMA",
+  "mpn": "SMAJ15A",
+  "refs": [
+   "D11",
+   "D13",
+   "D15",
+   "D9"
+  ],
+  "kind": "SMD",
+  "smd_joints": 8,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C2286",
+  "value": "red UP",
+  "footprint": "LED_0603_1608Metric",
+  "mpn": "KT-0603R",
+  "refs": [
+   "D2",
+   "D4"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C2480",
+  "value": "SS14",
+  "footprint": "D_SMA",
+  "mpn": "SS14",
+  "refs": [
+   "D5",
+   "D6"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C2297",
+  "value": "green STATUS",
+  "footprint": "LED_0805_2012Metric",
+  "mpn": "KT-0805G",
+  "refs": [
+   "D7"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C41371862",
+  "value": "T3.15A 5x20",
+  "footprint": "Fuseholder_5x20mm_XFCN_BLX-A-B",
+  "mpn": "BLX-A-B; fuse 02183.15MXP (LCSC C142708) goes in by hand",
+  "refs": [
+   "F1"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 2
+ },
+ {
+  "lcsc": "C20984",
+  "value": "200mA hold",
+  "footprint": "Fuse_1206_3216Metric",
+  "mpn": "SMD1206P020TF",
+  "refs": [
+   "F3"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C1002",
+  "value": "600R@100MHz",
+  "footprint": "L_0603_1608Metric",
+  "mpn": "GZ1608D601TF",
+  "refs": [
+   "FB1"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C91154",
+  "value": "MAINS IN (1 L, 2 N, 3 N motor)",
+  "footprint": "TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
+  "mpn": "MKDS 1,5/3-5,08 (1729131)",
+  "refs": [
+   "J1",
+   "J2"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 6
+ },
+ {
+  "lcsc": "C457190",
+  "value": "OVERRIDE (1 L, 2 RET, 3 UP, 4 DN)",
+  "footprint": "TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal",
+  "mpn": "MKDS 1,5/4-5,08 (1729144)",
+  "refs": [
+   "J3"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 4
+ },
+ {
+  "lcsc": "C3816291",
+  "value": "WALL (1 OPEN, 2 CLOSE, 3 GND)",
+  "footprint": "TerminalBlock_Phoenix_PT-1,5-3-3.5-H_1x03_P3.50mm_Horizontal",
+  "mpn": "PT 1,5/3-3,5-H (1984620)",
+  "refs": [
+   "J4",
+   "J6"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 6
+ },
+ {
+  "lcsc": "C557656",
+  "value": "PHOTOCELL (1 +12V, 2 TX+, 3 GND, 4 NC contact)",
+  "footprint": "TerminalBlock_Phoenix_PT-1,5-4-3.5-H_1x04_P3.50mm_Horizontal",
+  "mpn": "XY350V-3.5-4P",
+  "refs": [
+   "J5"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 4
+ },
+ {
+  "lcsc": "C165948",
+  "value": "USB-C",
+  "footprint": "USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+  "mpn": "TYPE-C-31-M-12",
+  "refs": [
+   "J7"
+  ],
+  "kind": "SMD",
+  "smd_joints": 16,
+  "tht_joints": 4
+ },
+ {
+  "lcsc": "C2718488",
+  "value": "WL101-341 / RX470-4",
+  "footprint": "PinSocket_1x04_P2.54mm_Vertical",
+  "mpn": "2.54-1*4PFemale",
+  "refs": [
+   "J8"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 4
+ },
+ {
+  "lcsc": "C1524780",
+  "value": "RT314012 (UP)",
+  "footprint": "Relay_SPDT_Schrack-RT1-16A-FormC_RM5mm",
+  "mpn": "RT314012",
+  "refs": [
+   "K1",
+   "K2"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 16
+ },
+ {
+  "lcsc": "C167876",
+  "value": "6.8u",
+  "footprint": "L_Changjiang_FNR4030S",
+  "mpn": "FNR4030S6R8MT",
+  "refs": [
+   "L1"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C6640067",
+  "value": "IRM-05-12",
+  "footprint": "Converter_ACDC_MeanWell_IRM-05-xx_THT",
+  "mpn": "IRM-05-12",
+  "refs": [
+   "PS1"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 4
+ },
+ {
+  "lcsc": "C20917",
+  "value": "AO3400A",
+  "footprint": "SOT-23",
+  "mpn": "AO3400A",
+  "refs": [
+   "Q1",
+   "Q2",
+   "Q3"
+  ],
+  "kind": "SMD",
+  "smd_joints": 9,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C15127",
+  "value": "AO3401A",
+  "footprint": "SOT-23",
+  "mpn": "AO3401A",
+  "refs": [
+   "Q4"
+  ],
+  "kind": "SMD",
+  "smd_joints": 3,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C1394194",
+  "value": "10R 2W fusible",
+  "footprint": "R_Axial_DIN0414_L11.9mm_D4.5mm_P7.62mm_Vertical_TightCourtyard",
+  "mpn": "FKN2WSJT-52-10R",
+  "refs": [
+   "R1"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 2
+ },
+ {
+  "lcsc": "C25804",
+  "value": "10k",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF1002T5E",
+  "refs": [
+   "R10",
+   "R14",
+   "R15",
+   "R16",
+   "R17",
+   "R22",
+   "R24",
+   "R26",
+   "R28",
+   "R29",
+   "R30",
+   "R4",
+   "R7"
+  ],
+  "kind": "SMD",
+  "smd_joints": 26,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C23162",
+  "value": "4k7",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF4701T5E",
+  "refs": [
+   "R11",
+   "R8"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C25803",
+  "value": "100k",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF1003T5E",
+  "refs": [
+   "R12"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C31850",
+  "value": "22k",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF2202T5E",
+  "refs": [
+   "R13"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C21190",
+  "value": "1k",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF1001T5E",
+  "refs": [
+   "R18",
+   "R5"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C23186",
+  "value": "5k1",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF5101T5E",
+  "refs": [
+   "R19",
+   "R20"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C22808",
+  "value": "150R 1%",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF1500T5E",
+  "refs": [
+   "R2"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C4190",
+  "value": "2k2",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF2201T5E",
+  "refs": [
+   "R21",
+   "R23",
+   "R25",
+   "R27"
+  ],
+  "kind": "SMD",
+  "smd_joints": 8,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C22809",
+  "value": "15k",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF1502T5E",
+  "refs": [
+   "R3",
+   "R32"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C25819",
+  "value": "47k",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF4702T5E",
+  "refs": [
+   "R31"
+  ],
+  "kind": "SMD",
+  "smd_joints": 2,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C22775",
+  "value": "100R",
+  "footprint": "R_0603_1608Metric",
+  "mpn": "0603WAF1000T5E",
+  "refs": [
+   "R6",
+   "R9"
+  ],
+  "kind": "SMD",
+  "smd_joints": 4,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C8852",
+  "value": "14D471K",
+  "footprint": "RV_Disc_D15.5mm_W5.9mm_P7.5mm",
+  "mpn": "14D471K",
+  "refs": [
+   "RV1"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 2
+ },
+ {
+  "lcsc": "C318884",
+  "value": "BOOT / LEARN",
+  "footprint": "SW_Push_1P1T_XKB_TS-1187A",
+  "mpn": "TS-1187A-B-A-B",
+  "refs": [
+   "SW1",
+   "SW2"
+  ],
+  "kind": "SMD",
+  "smd_joints": 8,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C94571",
+  "value": "ZMCT103C",
+  "footprint": "CT_ZMCT103C_PrimaryLoop",
+  "mpn": "ZMCT103C",
+  "refs": [
+   "T1"
+  ],
+  "kind": "THT",
+  "smd_joints": 0,
+  "tht_joints": 4
+ },
+ {
+  "lcsc": "C2934560",
+  "value": "ESP32-C3-WROOM-02-N4",
+  "footprint": "ESP32-C3-WROOM-02",
+  "mpn": "ESP32-C3-WROOM-02-N4",
+  "refs": [
+   "U1"
+  ],
+  "kind": "SMD",
+  "smd_joints": 19,
+  "tht_joints": 12
+ },
+ {
+  "lcsc": "C2158003",
+  "value": "AP63301WU-7",
+  "footprint": "TSOT-23-6",
+  "mpn": "AP63301WU-7",
+  "refs": [
+   "U2"
+  ],
+  "kind": "SMD",
+  "smd_joints": 6,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C119091",
+  "value": "LTV-357T",
+  "footprint": "SO-4_4.4x3.6mm_P2.54mm",
+  "mpn": "LTV-357T-C",
+  "refs": [
+   "U3",
+   "U4",
+   "U5",
+   "U6"
+  ],
+  "kind": "SMD",
+  "smd_joints": 16,
+  "tht_joints": 0
+ },
+ {
+  "lcsc": "C85364",
+  "value": "SRV05-4",
+  "footprint": "SOT-23-6",
+  "mpn": "SRV05-4-P-T7",
+  "refs": [
+   "U7"
+  ],
+  "kind": "SMD",
+  "smd_joints": 6,
+  "tht_joints": 0
+ }
+]

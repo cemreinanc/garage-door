@@ -41,16 +41,16 @@ WL = 1.2   # in the 6.5 mm lane between the two relays' contact rows
 # corner of another path: Freerouting doesn't see a branch that ends mid-segment.
 MAINS = [
     # J1-1 live in -> F1
-    ("AC_L_IN", TOP, W, [(5.6, 10.5), (11.6, 4.5), (14.5, 4.5), (16.5, 2.5)]),
+    ("AC_L_IN", TOP, W, [(5.6, 10.5), (11.6, 4.5), (15.3, 4.5), "F1.1"]),
     # neutral: J1-2 (supply) - J1-3 (motor), on to PS1 under F1's middle hole, and to RV1
     ("AC_N", TOP, W, [(5.6, 15.58), (5.6, 20.66)]),
     ("AC_N", TOP, W, [(5.6, 20.66), (6.96, 19.3), (22.0, 19.3), (26.0, 15.3), (26.0, 12.0)]),
     ("AC_N", TOP, W, [(5.6, 20.66), (9.6, 24.66), (9.6, 32.0), (12.7, 35.1), (16.0, 35.1)]),
     # fused live: F1-2 -> R1-1, RV1-1 and the CT loop's pad T1-2
-    ("AC_L", TOP, W, [(16.5, 25.0), (17.5, 26.0), (17.5, 29.6), (22.4, 34.5), (29.6, 34.5), (32.0, 32.1)]),
-    ("AC_L", TOP, W, [(23.5, 37.8), (23.5, 35.6), (22.4, 34.5)]),
+    ("AC_L", TOP, W, ["F1.2", (17.5, 26.6), "R1.2", (22.0, 35.0), (29.6, 35.0), (32.0, 32.1)]),
+    ("AC_L", TOP, W, [(23.5, 37.8), (23.5, 36.5), (22.0, 35.0)]),
     # R1-2 -> PS1's L pin
-    ("AC_L_PSU", TOP, W, [(25.12, 29.6), (25.12, 26.0), (26.0, 25.12), (26.0, 22.75)]),
+    ("AC_L_PSU", TOP, W, ["R1.1", (25.12, 26.0), (26.0, 25.12), (26.0, 22.75)]),
     # back from the CT loop (T1-1) to J3-1, on the bottom where it passes under AC_L_RLY
     ("AC_L_CT", BOT, W, [(32.0, 40.1), (29.6, 42.5), (5.6, 42.5)]),
     # J3-2, the override chain's return, over K1's UP contact to K1's common
@@ -83,13 +83,15 @@ BUCK = [
     ("BUCK_SW", TOP, 0.4, ["C8.2", (82.6, 38.125), (82.6, 39.625), (83.275, 40.3)]),
     ("BUCK_BST", TOP, 0.4, ["U2.6", (80.625, 38.835), "C8.1"]),
     ("+3V3", TOP, WB, ["L1.2", "C9.1", (85.75, 43.35), "C10.1"]),
-    # feedback: U2's FB pin is boxed in on the top; it takes the output from the bottom
-    ("+3V3", TOP, 0.3, ["U2.1", (78.2, 38.3)]),
-    ("+3V3", BOT, 0.3, [(78.2, 38.3), (80.7, 38.3), (85.75, 43.35)]),
+    # feedback: divider R31/R32 above U2's FB pin; R31's top end senses the output caps
+    # through the bottom layer
+    ("BUCK_FB", TOP, 0.3, ["R31.1", "R32.1", (78.8625, 37.4375), "U2.1"]),
+    ("+3V3", TOP, 0.3, ["R31.2", (76.6, 34.4)]),
+    ("+3V3", BOT, 0.3, [(76.6, 34.4), (85.75, 43.35)]),
     ("GND", TOP, WB, ["U2.4", (80.775, 41.615), "C7.2", "C6.2", (81.5, 45.25), (82.6, 45.25), (83.6, 45.25),
                       "C10.2", "C9.2"]),
 ]
-BUCK_VIAS = [("GND", 82.6, 45.25), ("GND", 83.6, 45.25), ("+3V3", 78.2, 38.3), ("+3V3", 85.75, 43.35)]
+BUCK_VIAS = [("GND", 82.6, 45.25), ("GND", 83.6, 45.25), ("+3V3", 76.6, 34.4), ("+3V3", 85.75, 43.35)]
 MIN_TRACK = 0.15   # the board's minimum; Freerouting necks some tracks below it at fine-pitch pads
 
 # The mains side plus 6.5 mm: the T1 loop pads reach x = 33.7, so x < 40.3 next

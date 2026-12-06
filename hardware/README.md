@@ -2,7 +2,7 @@
 
 A single board that replaces the NodeMCU, its USB adapter and the two SSRs: mains in, motor out, with Wi-Fi, the Smilo receiver, current sensing, wall buttons, a photocell and a manual override on one PCB.
 
-**Status: draft schematic and a routed 100 × 80 mm board that passes DRC; not yet checked against real parts or ordered.** This lives on the `pcb` branch and isn't meant for `main` yet. The installed door still runs the NodeMCU + SSR setup from `firmware/`. The firmware hasn't been ported either (see [Firmware changes](#firmware-changes)).
+**Status: draft schematic and a routed 100 × 80 mm board that passes DRC, with every part an in-stock LCSC part and JLCPCB order files ready ([Ordering](#ordering-from-jlcpcb)); not yet checked against real parts or ordered.** This lives on the `pcb` branch and isn't meant for `main` yet. The installed door still runs the NodeMCU + SSR setup from `firmware/`. The firmware hasn't been ported either (see [Firmware changes](#firmware-changes)).
 
 ![The routed board](renders/iso.png)
 
@@ -24,17 +24,20 @@ A single board that replaces the NodeMCU, its USB adapter and the two SSRs: main
 | `inputs.kicad_sch` | wall-button, photocell and AUX inputs, photocell transmitter switch |
 | `door-controller.kicad_pcb` | the board: 100 × 80 mm, two layers, placed and routed |
 | `door-controller.kicad_dru` | custom design rules, e.g. 6.5 mm from mains to low voltage |
-| `door_controller.pretty/` | project footprint: the current transformer with pads for its mains loop |
+| `door_controller.pretty/` | project footprints: the current transformer with pads for its mains loop, the BLX-A-B fuse holder, R1 with a courtyard that fits its real shape |
 | `door_controller.3dshapes/` | simple stand-in 3D models for parts KiCad's library lacks |
 | `door-controller.pdf` | the schematic as a PDF, for viewing without KiCad |
 | `bom.csv` | parts list exported from the schematic |
 | `renders/` | 3D renders (top, bottom, two angled views) and plots of each copper layer |
+| `jlcpcb/` | JLCPCB order files (Gerbers zip, BOM, CPL) and `estimate.md`, the cost estimate |
 | `tools/gen_schematic.py` | the netlist the first draft was generated from |
 | `tools/place_pcb.py` | part positions, outline, slots, keep-outs and silkscreen labels |
 | `tools/route_pcb.py` | the hand-drawn mains and buck tracks, the autorouter hand-off, ground pours and stitching |
 | `tools/route.sh` | places and routes the board from the schematic (KiCad and Freerouting in Docker) |
 | `tools/check.sh` | runs ERC and exports the PDF and BOM, using KiCad in Docker |
 | `tools/render.sh` | runs DRC and renders the board in 3D, using KiCad in Docker |
+| `tools/jlc_export.sh` | writes the JLCPCB order files to `jlcpcb/` (KiCad in Docker; runs `jlc_files.py`) |
+| `tools/jlc_quote.py` | looks every part up in JLCPCB's library (live price, stock) and writes `jlcpcb/estimate.md` |
 
 The schematic was generated from `tools/gen_schematic.py`, so every pin has a short wire and a net label rather than drawn connections. It passes ERC with no errors or warnings. The board comes from `tools/route.sh`, which runs `place_pcb.py`, `route_pcb.py` and the Freerouting autorouter.
 
@@ -155,7 +158,7 @@ The box will be 3D printed and designed later, once the board outline exists. Th
 
 ### Placement
 
-- **Mains is a 34 mm column down the left edge.** The terminals sit on that edge with their wire entries facing out: J1 at the top, then J3, then J2. The fuse, the upright fusible resistor and the varistor fill the rest.
+- **Mains is a 34 mm column down the left edge.** The terminals sit on that edge with their wire entries facing out: J1 at the top, then J3, then J2. The fuse holder, the upright fusible resistor R1 and the varistor fill the rest. R1 stands with its body at the right end, clear of the fuse holder.
 - **PS1, T1, K1 and K2 cross the mains/low-voltage line in one column.** Each has its mains pins on the left and low-voltage pins on the right, with a milled slot under it to lengthen the creepage path. The band between the zones (x = 34–39.5 mm) is a keep-out: no tracks, vias or pours.
 - **The low-voltage side is one rectangle:**
   - the current-transformer circuit next to T1, and the relay drivers beside the coils;
@@ -164,7 +167,7 @@ The box will be 3D printed and designed later, once the board outline exists. Th
   - the photocell transmitter switch right of the buck;
   - the 433 MHz receiver socket on the right edge, about 18 mm from the buck's inductor (it was 6 mm in the first placement);
   - the four input channels above their terminals on the bottom edge.
-- **Every terminal has its pin names on the silkscreen** (L N N; L RET UP DN; UP – DN; OPEN CLS GND; +12V TX+ GND BEAM; IN GND +12V). Reference labels that had no free spot are hidden (C7, C8, C10, C14, D2, D4, D7, FB1, L1, Q3, R20, U7); they're still on the fabrication layer.
+- **Every terminal has its pin names on the silkscreen** (L N N; L RET UP DN; UP – DN; OPEN CLS GND; +12V TX+ GND BEAM; IN GND +12V). Reference labels that had no free spot are hidden (C7, C8, C10, C14, D2, D4, FB1, L1, Q3, R31, R32, U2, U7); they're still on the fabrication layer.
 - **Mounting holes H1 and H2 are in the mains zone: use nylon screws or printed pegs there.**
 
 ### Routing
@@ -174,7 +177,7 @@ The box will be 3D printed and designed later, once the board outline exists. Th
   - C7 and C6 sit right under U2's VIN and GND pins, which keeps the input loop to a few millimetres;
   - SW goes straight to L1 next to U2, with the boost cap C8 beside its pins;
   - C10 and C9 sit under L1, with a ground track back to U2 and two vias to the bottom pour;
-  - the feedback pin, boxed in on the top, takes the output from the bottom layer.
+  - the feedback divider R31/R32 sits right above U2's FB pin; R31's top end senses the output caps through the bottom layer.
 - **Freerouting does the rest.** While it routes, a temporary keep-out covers the mains side plus 6.5 mm, so no low-voltage track can come close; DRC checks the result against the real rules.
 - **Ground is a pour on both layers** of the low-voltage side, plus stitching vias: one on a 4 mm grid wherever both layers have room, and one in every pocket of copper that tracks cut off.
 - **The run is reproducible.** `route.sh` sorts the autorouter's input and runs it on one thread, so the same schematic gives the same tracks.
@@ -186,7 +189,48 @@ The box will be 3D printed and designed later, once the board outline exists. Th
 
 **Before ordering:**
 - **Look over the autorouted tracks in KiCad.** They pass DRC, but an autorouter makes detours a person wouldn't, and a few tracks run long.
-- **Settle the open items below,** especially the ZMCT103C's real dimensions and the exact part numbers.
+- **Settle the open items below,** especially the ZMCT103C's real dimensions.
+
+## Ordering from JLCPCB
+
+Every part is an LCSC part number (the `LCSC` field in the schematic), checked in stock on 2026-12-06, so JLCPCB can assemble the whole board: the surface-mount parts by machine, the through-hole parts by hand.
+
+**Estimate** (`jlcpcb/estimate.md`, from `tools/jlc_quote.py`; JLCPCB's live part prices and its Economic PCBA fees; before shipping and import tax):
+
+| | 2 boards | 5 boards | 10 boards |
+|---|---|---|---|
+| bare boards | $2.00 | $2.00 | $5.00 |
+| surface-mount parts | $19.47 | $33.24 | $56.71 |
+| through-hole parts | $31.24 | $71.98 | $140.88 |
+| assembly fees | $37.81 | $42.36 | $49.93 |
+| **total** | **$90.53** | **$149.57** | **$252.52** |
+| **per board** | **$45.26** | **$29.91** | **$25.25** |
+
+- **The fees:** $9.71 setup and stencil; $3.07 for each of the 7 extended surface-mount part types (ESP32 module, AP63301, LTV-357T, SMAJ15A, PTC, inductor, USB-C); $0.0016 per SMD joint; $3.58 plus $0.0164 per joint for hand-soldering the through-hole parts. Through-hole parts carry no per-type fee.
+- **Through-hole parts are the biggest cost:** the Mean Well supply ($4.75), the two TE relays ($2.27 each) and the Phoenix terminals (about $3.50 a board) make up most of it.
+- **JLCPCB doesn't fit:** the fuse (Littelfuse 02183.15MXP, LCSC C142708, $0.15) in F1's holder, and T1's primary loop (a short double-insulated mains wire through the CT, soldered to its two mains pads).
+- **Low stock to watch:** the relays (204 at LCSC) and the PT 1,5/3 terminals (122). Recheck with `jlc_quote.py` before ordering.
+
+**Parts changed to get everything from LCSC:**
+
+| part | was | now | why |
+|---|---|---|---|
+| U2 | AP63203WU (fixed 3.3 V) | AP63301WU-7 + R31 47k / R32 15k | AP63203 out of stock; same family and pins, adjustable (3.31 V) |
+| L1 | 4.7 µH | 6.8 µH FNR4030S6R8MT | the AP63301 switches at 500 kHz instead of 1.1 MHz |
+| F1 | Schurter 0031.8201 holder | XFCN BLX-A-B holder | Schurter out of stock; new footprint (22.3 mm pitch) |
+| J5 | Phoenix PT 1,5/4-3,5-H | Xinlaiya XY350V-3.5-4P | Phoenix out of stock; same pitch, fits the footprint |
+| SW1, SW2 | E-Switch TL3342 | XKB TS-1187A (basic part) | E-Switch out of stock; KiCad footprint for the XKB part |
+| D7 | green 0603 | green 0805 KT-0805G (basic part) | no green 0603 in JLCPCB's basic parts |
+| U7 | USBLC6-2SC6 | SRV05-4 (preferred part) | same pins, no per-type fee |
+| RV1 | TDK S14K300 | RUILON 14D471K | same rating, in stock |
+
+**To order:**
+1. `./hardware/tools/jlc_export.sh` (re)writes `jlcpcb/door-controller-gerbers.zip`, `bom.csv` and `cpl.csv`.
+2. On jlcpcb.com, upload the Gerbers zip; 2 layers, 1.6 mm, 5 boards. Turn on PCB Assembly: Economic, top side, 2 or 5 boards.
+3. Upload `bom.csv` and `cpl.csv`. In the placement preview, check each part's rotation, especially the SOT-23s, the optocouplers, the diodes, the USB-C socket and the ESP32 module. KiCad and JLCPCB don't always agree on a footprint's zero rotation, and the preview is where to fix it.
+4. `python3 hardware/tools/jlc_quote.py` updates the estimate with current prices.
+
+**PCBWay** doesn't publish its assembly prices; it quotes from the same files. For an order this small, expect it to come to roughly 1.5–2× JLCPCB.
 
 ## GPIO map
 
@@ -226,7 +270,7 @@ The box will be 3D printed and designed later, once the board outline exists. Th
 - **6.5 mm clearance and creepage from mains to low voltage,** checked by DRC (`door-controller.kicad_dru`), with a milled slot under PS1, T1 and the relays where they cross the gap. No copper pour and no vias in the gap.
 - **2.5 mm between `AC_*` nets.** L, UP and DOWN see 400–500 V between each other, and 2.5 mm covers that as functional insulation. The 5.08 mm terminals' own pads are 2.48 mm apart, allowed by a rule for J1–J3 only.
 - **Join PE off the board.** PE doesn't go through the PCB: join mains PE and motor PE with a lever connector in the box. A PCB trace can't carry the fault current until the breaker trips.
-- **Cover the fuse holder.** F1's holder is the open Schurter 0031.8201, so give it its cover, or switch to a closed holder.
+- **Cover the fuse holder.** F1's holder (BLX-A-B) is open: the box has to keep fingers off it, or it needs a cover.
 
 ## Firmware changes
 
@@ -256,7 +300,7 @@ New features on top:
 - **Receiver orientation and height.** The socket is VCC, DATA, DATA, GND from pin 1 (the square pad, at the top). The module in hand has the same four pins as GND, DATA, DATA, VCC, so plug it in with its VCC pin at pin 1. It stands up from the socket, so its height sets the box's inside height at that corner.
 - **Terminal pin spacing.** Neighbouring pads on the 5.08 mm mains terminals are 2.48 mm apart, which a DRC rule allows for J1–J3 only. J2 already leaves its middle position empty. If more creepage is wanted on J3 (L, RET, UP, DOWN), add milled slots between its pads or use 7.5 mm terminals.
 - **Fuse rating.** Size F1 at about 1.5–2× the motor's rated current, slow-blow (T3.15A suits a motor up to ~1.5–2 A).
-- **AP63203 parts.** Check the inductor and capacitor values against the AP63203 datasheet's table for 3.3 V. If any part's footprint changes, the hand-drawn buck tracks in `route_pcb.py` need to follow.
+- **AP63301 parts.** Check the inductor (6.8 µH), the output caps (2 × 22 µF) and the divider (47k / 15k) against the AP63301 datasheet's table for 3.3 V. If any part's footprint changes, the hand-drawn buck tracks in `route_pcb.py` need to follow.
+- **Substitute footprints.** The BLX-A-B fuse holder's footprint comes from LCSC's EasyEDA data, and J5's XY350V terminal is assumed to have its wire entry on the same side as the Phoenix part. Check both against the datasheets or a real part.
 - **IRM-05-12 capacitive load.** Check its maximum output capacitance against C3 (470 µF).
-- **Part numbers.** Pick exact parts (and LCSC numbers, if JLCPCB assembles it) for the passives, LEDs, buttons, PTC and fusible resistor.
 - **Override buttons.** Pick a 22 mm button with a 1 NO + 1 NC block and a proper mains rating.

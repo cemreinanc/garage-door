@@ -78,7 +78,10 @@ LAYOUT = dict(
         "J1": (5.6, 10.5, 270),   # L, N, N (motor)
         "J3": (5.6, 42.5, 270),   # L, RET, UP, DN
         "J2": (5.6, 65.0, 270),   # UP, -, DN
-        "F1": (16.5, 2.5, 270), "R1": (17.5, 29.6, 0), "RV1": (23.5, 37.8, 180),
+        # F1: BLX-A-B holder, pins 22.3 mm apart, body 3.1 mm past each pin.
+        # R1 is turned round (its pins' nets swapped in the schematic) so its upright body
+        # stands at x = 25 mm, clear of the fuse holder.
+        "F1": (16.6, 3.3, 270), "R1": (25.12, 30.5, 180), "RV1": (23.5, 37.8, 180),
         # the boundary column
         "PS1": (26.0, 12.0, 0), "T1": (42.5, 42.0, 90), "K1": (41.6, 49.6, 180), "K2": (41.6, 66.6, 180),
         # current transformer burden, bias and filter
@@ -104,6 +107,7 @@ LAYOUT = dict(
         # output caps under L1 (route_pcb.py draws these tracks by hand)
         "D5": (73.5, 39.3, 180), "D6": (73.5, 43.0, 180),
         "U2": (80.0, 40.3, 0), "C7": (80.0, 42.8, 0), "C6": (80.0, 44.7, 0), "C8": (81.4, 37.7, 0),
+        "R31": (76.6, 36.0, 90), "R32": (78.2, 36.0, 90),   # feedback divider, above U2's FB pin
         "L1": (85.3, 40.3, 0), "C9": (86.8, 44.3, 270), "C10": (84.7, 44.3, 270), "TP2": (82.0, 48.0, 0),
         # photocell transmitter switch, right of the buck
         "Q3": (90.5, 39.0, 0), "Q4": (95.5, 39.0, 0), "R29": (90.5, 42.5, 0), "R30": (95.5, 42.5, 0),

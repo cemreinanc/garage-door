@@ -213,12 +213,37 @@ SOD123 = "Diode_SMD:D_SOD-123"
 SMA = "Diode_SMD:D_SMA"
 TB508 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-{n}-5.08_1x0{n}_P5.08mm_Horizontal"
 TB35 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-{n}-3.5-H_1x0{n}_P3.50mm_Horizontal"
+LED0805 = "LED_SMD:LED_0805_2012Metric"
+
+# Every part is an LCSC part number, so JLCPCB can assemble the whole board (checked in
+# stock on 2026-12-06; "basic" parts carry no JLCPCB feeder fee). Passives by value and
+# footprint here; everything else on its Part below.
+PASSIVES = {   # (value, footprint): (LCSC, MPN, manufacturer)
+    ("150R 1%", R0603): ("C22808", "0603WAF1500T5E", "UNI-ROYAL"),
+    ("15k", R0603): ("C22809", "0603WAF1502T5E", "UNI-ROYAL"),
+    ("10k", R0603): ("C25804", "0603WAF1002T5E", "UNI-ROYAL"),
+    ("1k", R0603): ("C21190", "0603WAF1001T5E", "UNI-ROYAL"),
+    ("100R", R0603): ("C22775", "0603WAF1000T5E", "UNI-ROYAL"),
+    ("4k7", R0603): ("C23162", "0603WAF4701T5E", "UNI-ROYAL"),
+    ("100k", R0603): ("C25803", "0603WAF1003T5E", "UNI-ROYAL"),
+    ("22k", R0603): ("C31850", "0603WAF2202T5E", "UNI-ROYAL"),
+    ("5k1", R0603): ("C23186", "0603WAF5101T5E", "UNI-ROYAL"),
+    ("2k2", R0603): ("C4190", "0603WAF2201T5E", "UNI-ROYAL"),
+    ("47k", R0603): ("C25819", "0603WAF4702T5E", "UNI-ROYAL"),
+    ("100n", C0603): ("C14663", "CC0603KRX7R9BB104", "YAGEO"),
+    ("10n", C0603): ("C57112", "0603B103K500NT", "FH"),
+    ("1u", C0603): ("C15849", "CL10A105KB8NNNC", "Samsung"),
+    ("10u", C0805): ("C15850", "CL21A106KAYNNNE", "Samsung"),
+    ("22u", C0805): ("C45783", "CL21A226MAQNNNE", "Samsung"),
+}
 
 
 class Part:
     def __init__(self, ref, lib_id, value, fp, nets, mpn="", mfr="", lcsc="", hide_value=False):
         self.ref, self.lib_id, self.value, self.fp = ref, lib_id, value, fp
         self.nets = nets  # pin number -> net name (NC = no connect)
+        if not lcsc and (value, fp) in PASSIVES:
+            lcsc, mpn, mfr = PASSIVES[(value, fp)]
         self.mpn, self.mfr, self.lcsc = mpn, mfr, lcsc
         self.hide_value = hide_value
 
@@ -231,17 +256,18 @@ def C(ref, value, a, b, fp=C0603, **kw):
     return Part(ref, "Device:C", value, fp, {"1": a, "2": b}, **kw)
 
 
-def LED(ref, value, k, a):
-    return Part(ref, "Device:LED", value, LED0603, {"1": k, "2": a})
+def LED(ref, value, k, a, fp=LED0603, lcsc="C2286", mpn="KT-0603R"):
+    return Part(ref, "Device:LED", value, fp, {"1": k, "2": a}, mpn=mpn, mfr="Hubei KENTO", lcsc=lcsc)
 
 
 def D4148(ref, k, a):
-    return Part(ref, "Diode:1N4148W", "1N4148W", SOD123, {"1": k, "2": a}, mpn="1N4148W")
+    return Part(ref, "Diode:1N4148W", "1N4148W", SOD123, {"1": k, "2": a}, mpn="1N4148W", mfr="ST(Semtech)",
+                lcsc="C81598")
 
 
 def NFET(ref, g, s, d):
     return Part(ref, "Transistor_FET:AO3400A", "AO3400A", SOT23, {"1": g, "2": s, "3": d},
-                mpn="AO3400A", mfr="Alpha & Omega")
+                mpn="AO3400A", mfr="Alpha & Omega", lcsc="C20917")
 
 
 # Relay:Relay_SPDT trips a lib_symbol_mismatch warning in KiCad 10; FINDER-40.31 has the
@@ -263,9 +289,10 @@ def opto_input(n, name, ref0):
     return [
         R(f"R{ref0}", "2k2", "+12V", a),
         Part(f"U{n}", "Isolator:LTV-357T", "LTV-357T", "Package_SO:SO-4_4.4x3.6mm_P2.54mm",
-             {"1": a, "2": t, "3": "GND", "4": gpio}, mpn="LTV-357T-C", mfr="Lite-On"),
+             {"1": a, "2": t, "3": "GND", "4": gpio}, mpn="LTV-357T-C", mfr="Lite-On", lcsc="C119091"),
         D4148(f"D{2 * n + 2}", a, t),
-        Part(f"D{2 * n + 3}", "Diode:SMAJ15A", "SMAJ15A", SMA, {"1": t, "2": "GND"}, mpn="SMAJ15A"),
+        Part(f"D{2 * n + 3}", "Diode:SMAJ15A", "SMAJ15A", SMA, {"1": t, "2": "GND"}, mpn="SMAJ15A", mfr="MDD",
+             lcsc="C113958"),
         R(f"R{ref0 + 1}", "10k", "+3V3", gpio),
     ]
 
@@ -277,18 +304,20 @@ SHEETS = [
         (20, 190, [
             ("Mains in, fuse, surge, 12 V supply", [
                 Part("J1", "Connector:Screw_Terminal_01x03", "MAINS IN (1 L, 2 N, 3 N motor)", TB508.format(n=3),
-                     {"1": "AC_L_IN", "2": "AC_N", "3": "AC_N"}, mpn="MKDS 1,5/3-5,08", mfr="Phoenix Contact"),
-                Part("F1", "Device:Fuse", "T3.15A 5x20",
-                     "Fuse:Fuseholder_Cylinder-5x20mm_Schurter_0031_8201_Horizontal_Open",
-                     {"1": "AC_L_IN", "2": "AC_L"}, mpn="0031.8201 + T3.15A fuse", mfr="Schurter"),
-                Part("RV1", "Device:Varistor", "S14K300", "Varistor:RV_Disc_D15.5mm_W5.9mm_P7.5mm",
-                     {"1": "AC_L", "2": "AC_N"}, mpn="S14K300 (14D471K)", mfr="TDK"),
-                R("R1", "10R 2W fusible", "AC_L", "AC_L_PSU",
-                  fp="Resistor_THT:R_Axial_DIN0414_L11.9mm_D4.5mm_P7.62mm_Vertical",
-                  mpn="FKN2WSJT-52-10R or similar flameproof"),
+                     {"1": "AC_L_IN", "2": "AC_N", "3": "AC_N"}, mpn="MKDS 1,5/3-5,08 (1729131)", mfr="Phoenix Contact",
+                     lcsc="C91154"),
+                Part("F1", "Device:Fuse", "T3.15A 5x20", "door_controller:Fuseholder_5x20mm_XFCN_BLX-A-B",
+                     {"1": "AC_L_IN", "2": "AC_L"}, mpn="BLX-A-B; fuse 02183.15MXP (LCSC C142708) goes in by hand",
+                     mfr="XFCN", lcsc="C41371862"),
+                Part("RV1", "Device:Varistor", "14D471K", "Varistor:RV_Disc_D15.5mm_W5.9mm_P7.5mm",
+                     {"1": "AC_L", "2": "AC_N"}, mpn="14D471K", mfr="RUILON", lcsc="C8852"),
+                R("R1", "10R 2W fusible", "AC_L_PSU", "AC_L",
+                  fp="door_controller:R_Axial_DIN0414_L11.9mm_D4.5mm_P7.62mm_Vertical_TightCourtyard",
+                  mpn="FKN2WSJT-52-10R", mfr="YAGEO", lcsc="C1394194"),
                 Part("PS1", "Converter_ACDC:IRM-05-12", "IRM-05-12",
                      "Converter_ACDC:Converter_ACDC_MeanWell_IRM-05-xx_THT",
-                     {"1": "AC_N", "2": "AC_L_PSU", "3": "GND", "4": "+12V"}, mpn="IRM-05-12", mfr="Mean Well"),
+                     {"1": "AC_N", "2": "AC_L_PSU", "3": "GND", "4": "+12V"}, mpn="IRM-05-12", mfr="Mean Well",
+                     lcsc="C6640067"),
                 FLAG("AC_L_PSU"), FLAG("AC_N"),
             ], "Nets named AC_* carry mains. Keep at least 6 mm, plus a milled slot, between them\n"
                "and the low-voltage side, and at least 3 mm between AC_* nets.\n"
@@ -297,7 +326,8 @@ SHEETS = [
                "Both neutrals land on J1 (2: incoming N, 3: the motor's blue wire), so N stays local."),
             ("Motor current sensing", [
                 Part("T1", "Device:Transformer_1P_1S", "ZMCT103C", "door_controller:CT_ZMCT103C_PrimaryLoop",
-                     {"1": "AC_L_CT", "2": "AC_L", "3": "CT_A", "4": "CT_B"}, mpn="ZMCT103C", mfr="Zeming"),
+                     {"1": "AC_L_CT", "2": "AC_L", "3": "CT_A", "4": "CT_B"}, mpn="ZMCT103C", mfr="Zeming",
+                     lcsc="C94571"),
                 R("R2", "150R 1%", "CT_A", "CT_B"),
                 R("R3", "15k", "+3V3", "CT_B"),
                 R("R4", "10k", "CT_B", "GND"),
@@ -313,16 +343,16 @@ SHEETS = [
             ("Motor relays with interlock, manual override", [
                 Part("J3", "Connector:Screw_Terminal_01x04", "OVERRIDE (1 L, 2 RET, 3 UP, 4 DN)", TB508.format(n=4),
                      {"1": "AC_L_CT", "2": "AC_L_RLY", "3": "AC_MOTOR_UP", "4": "AC_MOTOR_DOWN"},
-                     mpn="MKDS 1,5/4-5,08", mfr="Phoenix Contact"),
+                     mpn="MKDS 1,5/4-5,08 (1729144)", mfr="Phoenix Contact", lcsc="C457190"),
                 Part("K1", RELAY, "RT314012 (UP)", "Relay_THT:Relay_SPDT_Schrack-RT1-16A-FormC_RM5mm",
                      {"A1": "+12V", "A2": "K1_COIL", "11": "AC_L_RLY", "14": "AC_MOTOR_UP", "12": "AC_K1_NC"},
-                     mpn="RT314012 (alt. HF115F/012-1ZS3)", mfr="TE Connectivity"),
+                     mpn="RT314012", mfr="TE Connectivity", lcsc="C1524780"),
                 Part("K2", RELAY, "RT314012 (DOWN)", "Relay_THT:Relay_SPDT_Schrack-RT1-16A-FormC_RM5mm",
                      {"A1": "+12V", "A2": "K2_COIL", "11": "AC_K1_NC", "14": "AC_MOTOR_DOWN", "12": NC},
-                     mpn="RT314012 (alt. HF115F/012-1ZS3)", mfr="TE Connectivity"),
+                     mpn="RT314012", mfr="TE Connectivity", lcsc="C1524780"),
                 Part("J2", "Connector:Screw_Terminal_01x03", "MOTOR (1 UP, 2 empty, 3 DOWN)", TB508.format(n=3),
-                     {"1": "AC_MOTOR_UP", "2": NC, "3": "AC_MOTOR_DOWN"}, mpn="MKDS 1,5/3-5,08",
-                     mfr="Phoenix Contact"),
+                     {"1": "AC_MOTOR_UP", "2": NC, "3": "AC_MOTOR_DOWN"}, mpn="MKDS 1,5/3-5,08 (1729131)",
+                     mfr="Phoenix Contact", lcsc="C91154"),
             ], "Interlock: K2 only gets L through K1's NC contact, so UP and DOWN are never both live,\n"
                "whatever the firmware or a failed driver does. If both relays are on, UP wins.\n"
                "Override buttons (off board): two mains-rated 22 mm pushbuttons, each 1 NO + 1 NC.\n"
@@ -354,13 +384,14 @@ SHEETS = [
     ("power.kicad_sch", "Power", [
         (20, 190, [
             ("12 V rail", [
-                C("C3", "470u 25V", "+12V", "GND", fp="Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"),
+                C("C3", "470u 25V", "+12V", "GND", fp="Capacitor_THT:CP_Radial_D10.0mm_P5.00mm",
+                  mpn="25YXJ470M10X12.5", mfr="Rubycon", lcsc="C88740"),
                 C("C4", "100n", "+12V", "GND"),
                 R("R12", "100k", "+12V", "VSENSE"),
                 R("R13", "22k", "VSENSE", "GND"),
                 C("C5", "100n", "VSENSE", "GND"),
                 Part("F3", "Device:Polyfuse", "200mA hold", "Fuse:Fuse_1206_3216Metric",
-                     {"1": "+12V", "2": "+12V_EXT"}, mpn="PTC 1206, 0.2 A hold, 16 V+"),
+                     {"1": "+12V", "2": "+12V_EXT"}, mpn="SMD1206P020TF", mfr="RUILON", lcsc="C20984"),
                 TP("TP1", "+12V"),
                 TP("TP3", "GND"),
             ], "VSENSE: 12 V -> 2.16 V on IO1. No 12 V = running from USB only.\n"
@@ -369,22 +400,29 @@ SHEETS = [
         ]),
         (220, 190, [
             ("3.3 V buck, from 12 V or USB", [
-                Part("D5", "Device:D_Schottky", "SS14", SMA, {"1": "VIN_BUCK", "2": "+12V"}, mpn="SS14"),
-                Part("D6", "Device:D_Schottky", "SS14", SMA, {"1": "VIN_BUCK", "2": "VBUS"}, mpn="SS14"),
-                C("C6", "10u 25V", "VIN_BUCK", "GND", fp=C0805),
+                Part("D5", "Device:D_Schottky", "SS14", SMA, {"1": "VIN_BUCK", "2": "+12V"}, mpn="SS14", mfr="MDD",
+                     lcsc="C2480"),
+                Part("D6", "Device:D_Schottky", "SS14", SMA, {"1": "VIN_BUCK", "2": "VBUS"}, mpn="SS14", mfr="MDD",
+                     lcsc="C2480"),
+                C("C6", "10u", "VIN_BUCK", "GND", fp=C0805),
                 C("C7", "100n", "VIN_BUCK", "GND"),
-                Part("U2", "Regulator_Switching:AP63203WU", "AP63203WU", "Package_TO_SOT_SMD:TSOT-23-6",
-                     {"1": "+3V3", "2": "VIN_BUCK", "3": "VIN_BUCK", "4": "GND", "5": "BUCK_SW", "6": "BUCK_BST"},
-                     mpn="AP63203WU-7", mfr="Diodes Inc."),
+                # AP63301: the adjustable AP6330x (AP63203 is out of stock); same pins, FB set by R31/R32.
+                # KiCad has no AP6330x symbol; AP63200WU is the adjustable AP632xx with the same pins.
+                Part("U2", "Regulator_Switching:AP63200WU", "AP63301WU-7", "Package_TO_SOT_SMD:TSOT-23-6",
+                     {"1": "BUCK_FB", "2": "VIN_BUCK", "3": "VIN_BUCK", "4": "GND", "5": "BUCK_SW", "6": "BUCK_BST"},
+                     mpn="AP63301WU-7", mfr="Diodes Inc.", lcsc="C2158003"),
+                R("R31", "47k", "BUCK_FB", "+3V3"),
+                R("R32", "15k", "BUCK_FB", "GND"),
                 C("C8", "100n", "BUCK_BST", "BUCK_SW"),
-                Part("L1", "Device:L", "4.7u", "Inductor_SMD:L_Changjiang_FNR4030S",
-                     {"1": "BUCK_SW", "2": "+3V3"}, mpn="FNR4030S4R7MT", mfr="Changjiang"),
-                C("C9", "22u 10V", "+3V3", "GND", fp=C0805),
-                C("C10", "22u 10V", "+3V3", "GND", fp=C0805),
+                Part("L1", "Device:L", "6.8u", "Inductor_SMD:L_Changjiang_FNR4030S",
+                     {"1": "BUCK_SW", "2": "+3V3"}, mpn="FNR4030S6R8MT", mfr="Changjiang", lcsc="C167876"),
+                C("C9", "22u", "+3V3", "GND", fp=C0805),
+                C("C10", "22u", "+3V3", "GND", fp=C0805),
                 TP("TP2", "+3V3"),
                 FLAG("VIN_BUCK"), FLAG("+3V3"),
             ], "D5/D6: the buck runs from 12 V or from USB (about 4.6 V after D6). USB never reaches\n"
-               "the 12 V rail, so flashing over USB can't move the door."),
+               "the 12 V rail, so flashing over USB can't move the door.\n"
+               "U2 = AP63301 (500 kHz, FB 0.8 V): 0.8 V x (1 + 47k / 15k) = 3.31 V."),
         ]),
     ]),
     ("mcu.kicad_sch", "MCU, radio, USB", [
@@ -400,14 +438,15 @@ SHEETS = [
                 C("C12", "100n", "+3V3", "GND"),
                 R("R14", "10k", "+3V3", "EN"),
                 C("C13", "1u", "EN", "GND"),
-                Part("SW2", "Switch:SW_Push", "RESET", "Button_Switch_SMD:SW_SPST_TL3342", {"1": "EN", "2": "GND"}),
+                Part("SW2", "Switch:SW_Push", "RESET", "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A",
+                     {"1": "EN", "2": "GND"}, mpn="TS-1187A-B-A-B", mfr="XKB", lcsc="C318884"),
                 R("R15", "10k", "+3V3", "BOOT"),
-                Part("SW1", "Switch:SW_Push", "BOOT / LEARN", "Button_Switch_SMD:SW_SPST_TL3342",
-                     {"1": "BOOT", "2": "GND"}),
+                Part("SW1", "Switch:SW_Push", "BOOT / LEARN", "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A",
+                     {"1": "BOOT", "2": "GND"}, mpn="TS-1187A-B-A-B", mfr="XKB", lcsc="C318884"),
                 R("R16", "10k", "+3V3", "PHOTO_TX_EN"),
                 R("R17", "10k", "+3V3", "LED_STATUS"),
                 R("R18", "1k", "+3V3", "LED_A"),
-                LED("D7", "green STATUS", "LED_STATUS", "LED_A"),
+                LED("D7", "green STATUS", "LED_STATUS", "LED_A", fp=LED0805, lcsc="C2297", mpn="KT-0805G"),
                 TP("TP4", "TXD"),
             ], "IO0 CT_ADC (ADC1)    IO1 VSENSE (ADC1)   IO2 PHOTO_TX_EN     IO3 RF_DATA\n"
                "IO4 RELAY_UP         IO5 RELAY_DOWN      IO6 IN_OPEN         IO7 IN_CLOSE\n"
@@ -423,22 +462,24 @@ SHEETS = [
                      {"A4": "VBUS", "A9": "VBUS", "B4": "VBUS", "B9": "VBUS", "A5": "CC1", "B5": "CC2",
                       "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN", "A8": NC, "B8": NC,
                       "A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "SH": "GND"},
-                     mpn="TYPE-C-31-M-12", mfr="Korean Hroparts"),
+                     mpn="TYPE-C-31-M-12", mfr="Korean Hroparts", lcsc="C165948"),
                 R("R19", "5k1", "CC1", "GND"),
                 R("R20", "5k1", "CC2", "GND"),
-                Part("U7", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6",
+                # SRV05-4: JLCPCB "preferred" part (no feeder fee); same pins as a USBLC6-2SC6
+                Part("U7", "Power_Protection:SRV05-4", "SRV05-4", "Package_TO_SOT_SMD:SOT-23-6",
                      {"1": "USB_DP", "6": "USB_DP", "3": "USB_DN", "4": "USB_DN", "5": "VBUS", "2": "GND"},
-                     mpn="USBLC6-2SC6", mfr="ST"),
+                     mpn="SRV05-4-P-T7", mfr="ProTek Devices", lcsc="C85364"),
             ], "The ESP32-C3's own USB: no USB-serial chip.\n"
                "PS1 isolates this from mains; still, flash with mains off."),
             ("433 MHz receiver", [
                 Part("J8", "Connector:Conn_01x04_Socket", "WL101-341 / RX470-4", "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical",
-                     {"1": "+3V3_RF", "2": "RF_DATA", "3": "RF_DATA", "4": "GND"}),
+                     {"1": "+3V3_RF", "2": "RF_DATA", "3": "RF_DATA", "4": "GND"},
+                     mpn="2.54-1*4PFemale", mfr="BOOMELE", lcsc="C2718488"),
                 Part("FB1", "Device:FerriteBead_Small", "600R@100MHz", "Inductor_SMD:L_0603_1608Metric",
-                     {"1": "+3V3", "2": "+3V3_RF"}),
+                     {"1": "+3V3", "2": "+3V3_RF"}, mpn="GZ1608D601TF", mfr="Sunlord", lcsc="C1002"),
                 C("C14", "10u", "+3V3_RF", "GND", fp=C0805),
                 C("C15", "100n", "+3V3_RF", "GND"),
-            ], "Socket order VCC, DATA, DATA, GND: check it against the module's silkscreen.\n"
+            ], "Socket order VCC, DATA, DATA, GND from pin 1; a module with GND, DATA, DATA, VCC plugs in reversed.\n"
                "Antenna: 17.3 cm wire on the module's ANT pad. Place this end of the board\n"
                "farthest from the relays and PS1; the box must be plastic."),
             ("Mounting", [
@@ -459,12 +500,14 @@ SHEETS = [
         (220, 190, [
             ("Terminals", [
                 Part("J4", "Connector:Screw_Terminal_01x03", "WALL (1 OPEN, 2 CLOSE, 3 GND)", TB35.format(n=3),
-                     {"1": "OPEN_T", "2": "CLOSE_T", "3": "GND"}, mpn="PT 1,5/3-3,5-H", mfr="Phoenix Contact"),
+                     {"1": "OPEN_T", "2": "CLOSE_T", "3": "GND"}, mpn="PT 1,5/3-3,5-H (1984620)", mfr="Phoenix Contact",
+                     lcsc="C3816291"),
                 Part("J5", "Connector:Screw_Terminal_01x04", "PHOTOCELL (1 +12V, 2 TX+, 3 GND, 4 NC contact)",
                      TB35.format(n=4), {"1": "+12V_EXT", "2": "PHOTO_TX", "3": "GND", "4": "PHOTO_T"},
-                     mpn="PT 1,5/4-3,5-H", mfr="Phoenix Contact"),
+                     mpn="XY350V-3.5-4P", mfr="Xinlaiya", lcsc="C557656"),
                 Part("J6", "Connector:Screw_Terminal_01x03", "AUX (1 IN, 2 GND, 3 +12V)", TB35.format(n=3),
-                     {"1": "AUX_T", "2": "GND", "3": "+12V_EXT"}, mpn="PT 1,5/3-3,5-H", mfr="Phoenix Contact"),
+                     {"1": "AUX_T", "2": "GND", "3": "+12V_EXT"}, mpn="PT 1,5/3-3,5-H (1984620)", mfr="Phoenix Contact",
+                     lcsc="C3816291"),
             ], "Each input: 12 V through 2k2 and the opto's LED to the terminal. A contact (or an\n"
                "open-collector output) from the terminal to GND turns it on with 5 mA, and the\n"
                "GPIO reads LOW. The TVS and the reverse diode protect against surges and wrong wiring.\n"
@@ -476,7 +519,8 @@ SHEETS = [
                 R("R29", "10k", "PTX_G", "PTX_PULL"),
                 R("R30", "10k", "+12V_EXT", "PTX_G"),
                 Part("Q4", "Transistor_FET:AO3401A", "AO3401A", SOT23,
-                     {"1": "PTX_G", "2": "+12V_EXT", "3": "PHOTO_TX"}, mpn="AO3401A", mfr="Alpha & Omega"),
+                     {"1": "PTX_G", "2": "+12V_EXT", "3": "PHOTO_TX"}, mpn="AO3401A", mfr="Alpha & Omega",
+                     lcsc="C15127"),
             ], "PHOTO_TX_EN high (default, IO2's strap pull-up) powers the transmitter on J5-2.\n"
                "Before closing, the firmware switches it off and expects the input to open:\n"
                "that proves the receiver's contact isn't stuck. R29/R30 keep Q4's gate at -6 V."),
